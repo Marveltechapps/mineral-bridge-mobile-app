@@ -143,7 +143,7 @@ export interface AppState {
   shipErr: Errs;
   pf: { method: string; terms: string; billName: string; billAddr: string; instr: string; date: string; time: string; address: string; contact: string; mobile: string; avail: boolean; inspInstr: string; c1: boolean; c2: boolean };
   pfErr: Errs;
-  sc: { method: string; bank: string; account: string; date: string; time: string; address: string; pickup: string; logistics: string; other: string; c1: boolean };
+  sc: { method: string; holder: string; bank: string; account: string; account2: string; code: string; date: string; time: string; address: string; pickup: string; logistics: string; other: string; c1: boolean };
   scErr: Errs;
   sign: { read: boolean; name: string };
   signErr: string;
@@ -235,7 +235,7 @@ export function fresh(): AppState {
     cart: [], cartVersion: 0, wish: [], orders: [], ordersLoading: false, oid: '', otab: 'buy', om: {}, notifs: [], unread: 0, summary: null, placing: false,
     ship: { org: '', street: '', city: '', country: '', contact: '', mobile: '' }, shipErr: {},
     pf: { method: '', terms: '', billName: '', billAddr: '', instr: '', date: '', time: '', address: '', contact: '', mobile: '', avail: true, inspInstr: '', c1: false, c2: false }, pfErr: {},
-    sc: { method: '', bank: '', account: '', date: '', time: '', address: '', pickup: '', logistics: '', other: '', c1: false }, scErr: {},
+    sc: { method: '', holder: '', bank: '', account: '', account2: '', code: '', date: '', time: '', address: '', pickup: '', logistics: '', other: '', c1: false }, scErr: {},
     sign: { read: false, name: '' }, signErr: '', repNote: '', repErr: '', proof: false, payErr: '', instr: null,
     rc: { qty: '', cond: 'Good', photos: 0, note: '' }, rcErr: '',
     draft: emptyDraft(), draftErr: {}, hasDraft: false, uploads: emptyUploads(), uploading: false,

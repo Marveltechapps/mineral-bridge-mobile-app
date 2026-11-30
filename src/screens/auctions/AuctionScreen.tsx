@@ -53,8 +53,8 @@ export function AuctionScreen() {
       ) : null}
       {lost ? (
         <View style={st.box}>
-          <T s={14} w={800}>{'This lot sold for ' + x.price}</T>
-          <T s={12.5} w={600} c={D.MUT} lh={1.45} style={{ marginTop: 4 }}>{mine ? 'Another bidder placed a higher bid. Turn on reminders for upcoming lots so you do not miss the next one.' : 'Bidding has closed for this lot.'}</T>
+          <T s={14} w={800}>{a.closeReason === 'reserve_not_met' ? 'Reserve not met · highest bid ' + x.price : a.closeReason === 'no_bids' ? 'Closed with no bids' : 'This lot sold for ' + x.price}</T>
+          <T s={12.5} w={600} c={D.MUT} lh={1.45} style={{ marginTop: 4 }}>{a.closeReason === 'reserve_not_met' ? 'The reserve was not met, so nobody won this lot.' : a.closeReason === 'no_bids' ? 'Bidding closed before any bid was placed.' : mine ? 'Another bidder placed a higher bid. Turn on reminders for upcoming lots so you do not miss the next one.' : 'Bidding has closed for this lot.'}</T>
         </View>
       ) : null}
       {won ? (

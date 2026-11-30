@@ -18,14 +18,18 @@ export function SellerConfirmScreen() {
   const setSc = (p: Partial<AppState['sc']>) => store.setState(x => ({ sc: { ...x.sc, ...p }, scErr: {} }));
   const days = Array.from({ length: 7 }, (_, i) => day(Date.now() + (i + 2) * 864e5));
   const upi = sc.method === 'UPI';
+  const bank = sc.method === 'Bank transfer' || sc.method === 'NEFT' || sc.method === 'RTGS';
   return (
     <View style={{ paddingTop: 14, paddingHorizontal: 18 }}>
       <Summary im={orderIm(o)} id={o.id} title={v.title} sub={v.qtyLine} />
       {o.hold === 'changes' ? <Note mt={12} bg={D.amberBg} fg={D.amberInk}>{'Changes requested: ' + (o.holdNote || 'please choose an inspection date within the next 10 days.')}</Note> : null}
       <Section t="How you want to be paid" />
       <Chips list={SELLPAY} value={sc.method} onPick={m => setSc({ method: m })} />
-      <Field label={upi ? 'Account holder name' : 'Bank or wallet name'} value={sc.bank} err={se.bank} onChange={t => setSc({ bank: t })} />
-      <Field label={upi ? 'UPI ID (e.g. name@bank)' : 'Account / wallet number'} value={sc.account} err={se.account} keyboard={upi ? 'email-address' : 'default'} autoCapitalize="none" onChange={t => setSc({ account: t })} />
+      {bank ? <Field label="Account holder name" value={sc.holder} err={se.holder} onChange={t => setSc({ holder: t })} /> : null}
+      <Field label={upi ? 'Account holder name' : bank ? 'Bank name' : 'Bank or wallet name'} value={sc.bank} err={se.bank} onChange={t => setSc({ bank: t })} />
+      <Field label={upi ? 'UPI ID (e.g. name@bank)' : bank ? 'Account number' : 'Account / wallet number'} value={sc.account} err={se.account} keyboard={upi ? 'email-address' : bank ? 'number-pad' : 'default'} autoCapitalize="none" onChange={t => setSc({ account: bank ? t.replace(/[^\d]/g, '') : t })} />
+      {bank ? <Field label="Confirm account number" value={sc.account2} err={se.account2} keyboard="number-pad" onChange={t => setSc({ account2: t.replace(/[^\d]/g, '') })} /> : null}
+      {bank ? <Field label="IFSC / SWIFT" value={sc.code} err={se.code} autoCapitalize="characters" onChange={t => setSc({ code: t.toUpperCase() })} /> : null}
       <Section t="Inspection & pickup date" />
       <Chips list={days} value={sc.date} onPick={d => setSc({ date: d })} />
       <Section t="Time" />

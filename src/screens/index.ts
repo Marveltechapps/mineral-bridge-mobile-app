@@ -15,6 +15,7 @@ import { MineralsScreen } from './buy/MineralsScreen';
 import { LotsScreen } from './buy/LotsScreen';
 import { ProductDetailScreen } from './buy/ProductDetailScreen';
 import { CartScreen } from './buy/CartScreen';
+import { WishScreen } from './buy/WishScreen';
 import { CheckoutScreen } from './buy/CheckoutScreen';
 import { OrderPlacedScreen } from './buy/OrderPlacedScreen';
 import { OrdersScreen } from './orders/OrdersScreen';
@@ -51,7 +52,7 @@ import { SupportThreadScreen } from './support/SupportThreadScreen';
 
 export const SCREENS: Record<AppScreen, React.ComponentType<ScreenProps>> = {
   welcome: WelcomeScreen, auth: AuthScreen, otp: OtpScreen, regType: AccountTypeScreen, regDetails: RegDetailsScreen, kyc: KycScreen, kycDoc: KycDocScreen, kycDone: KycDoneScreen,
-  home: DashboardScreen, cats: CategoriesScreen, minerals: MineralsScreen, lots: LotsScreen, detail: ProductDetailScreen, cart: CartScreen, checkout: CheckoutScreen, placed: OrderPlacedScreen,
+  home: DashboardScreen, cats: CategoriesScreen, minerals: MineralsScreen, lots: LotsScreen, detail: ProductDetailScreen, cart: CartScreen, wish: WishScreen, checkout: CheckoutScreen, placed: OrderPlacedScreen,
   orders: OrdersScreen, order: OrderTrackingScreen, quote: QuoteScreen, contract: ContractScreen, payInsp: PayDetailsScreen, sellConfirm: SellerConfirmScreen, report: ReportScreen, pay: PaymentScreen,
   refund: RefundScreen, cancel: CancelScreen, refunds: RefundsScreen, receipt: ReceiptScreen, chat: ChatScreen, shipment: ShipmentScreen,
   sellCats: SellCategoriesScreen, sellForm: SellFormScreen, sellDone: SellDoneScreen,

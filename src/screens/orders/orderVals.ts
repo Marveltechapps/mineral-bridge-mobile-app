@@ -1,30 +1,25 @@
 // Values shared by the order screens (port of the prototype's orderVals / refundVals / cancelVals).
 import type { MBStore } from '../../context/store';
 import { RF_STEPS } from '../../context/store';
-import { Linking } from 'react-native';
 import { EMPTY_USER } from '../../context/state';
 import * as MB from '../../lib/mb4';
 import { prodIm } from '../../components/mb/art';
 import type { Im } from '../../components/mb/art';
 import type { Auction, Order, Product } from '../../types/mineralBridge';
+import { openSupportChannel, supportChannels } from '../support/supportVals';
 
 const P = (id: string) => MB.product(id) || ({} as Product);
 
-const CONTACT: Record<string, (c: { phone: string; whatsapp: string; email: string }) => string> = {
-  Phone: c => 'tel:' + c.phone.replace(/\s/g, ''), SMS: c => 'sms:' + c.phone.replace(/\s/g, ''), Email: c => 'mailto:' + c.email,
-  WhatsApp: c => 'https://wa.me/' + c.whatsapp.replace(/\D/g, ''),
-};
-
-/** Contact channels from the support API (`GET /support/faqs` contacts); nothing is hard-coded. */
+/** Official support channels (phone, SMS, email, WhatsApp) plus in-app chat. */
 export function contactItems(store: MBStore) {
+  const channels = supportChannels();
   return (['Phone', 'SMS', 'Email', 'WhatsApp', 'Chat'] as const).map(l => ({
     l,
     tap: () => {
       if (l === 'Chat') return store.go('chat');
-      const c = store.state.contacts;
-      if (!c) { void store.task(store.remote.loadFaqs()); return store.flash('Loading contact details. Try again in a moment.'); }
-      const url = CONTACT[l](c);
-      Linking.openURL(url).catch(() => store.flash('Could not open ' + l.toLowerCase() + ' on this device'));
+      const ch = channels.find(c => c.label === l);
+      if (!ch) return;
+      void openSupportChannel(ch).then(ok => { if (!ok) store.flash('Could not open ' + l.toLowerCase() + ' on this device'); });
     },
   }));
 }
@@ -79,6 +74,8 @@ export function aucOrderCard(store: MBStore, a: Auction) {
   if (a.result === 'won') return { ...base, status: 'Won · pay now', pillBg: '#E2F2E9', pillFg: '#17704C', value: 'Winning bid ' + MB.money(store.aucCur(a)), pct: '20%', next: 'Pay the winning bid to release the lot for dispatch.', tap: () => store.go('auctionWon', { aid: a.id }) };
   if (a.status === 'live') return { ...base, status: lead ? 'Leading' : 'Outbid', pillBg: lead ? '#E2F2E9' : '#FDECEA', pillFg: lead ? '#17704C' : '#B42318', value: 'Current ' + MB.money(store.aucCur(a)), pct: '10%', next: (lead ? 'You are the highest bidder' : 'Another bidder is ahead. Bid again') + ' · ends in ' + store.left(a.endsAt - Date.now()) };
   if (a.status === 'upcoming') return { ...base, status: 'Reminder on', pillBg: '#FBF3E4', pillFg: '#A1620B', value: 'Starts at ' + MB.money(a.start), pct: '0%', next: 'Bidding opens ' + MB.fmt(a.startsAt || 0) };
+  if (a.closeReason === 'reserve_not_met') return { ...base, status: 'Reserve not met', pillBg: '#F1EFE9', pillFg: '#3A3940', value: 'Highest bid ' + MB.money(store.aucCur(a)), pct: '100%', next: 'The reserve was not met, so nobody won this lot.' };
+  if (a.closeReason === 'no_bids') return { ...base, status: 'No bids', pillBg: '#F1EFE9', pillFg: '#3A3940', value: 'Starting bid ' + MB.money(a.start), pct: '100%', next: 'This auction closed with no bids.' };
   return { ...base, status: 'Not won', pillBg: '#F1EFE9', pillFg: '#3A3940', value: 'Sold for ' + MB.money(store.aucCur(a)), pct: '100%', next: 'Another bidder won this lot.' };
 }
 

@@ -18,7 +18,7 @@ export function ProductDetailScreen() {
   const store = useStore(), s = store.state;
   const p = product(s.pid);
   if (!p) return <View style={{ paddingHorizontal: 18 }}><CatalogueState what="this lot" /></View>;
-  const im = prodIm(p), u = store.unitOf(p), off = productIsSoldOut(p), c = s.cart.find(x => x.pid === p.id);
+  const im = prodIm(p), u = store.unitOf(p), off = productIsSoldOut(p), c = s.cart.find(x => x.pid === p.id), saved = s.wish.includes(p.id);
   const qn = parseFloat(s.qty), eq = UF[p.unit] && u !== p.unit && qn > 0 ? '= ' + nf(store.conv(qn, u, p.unit)) + ' ' + p.unit : '';
   const hasDocs = productHasLotDocuments(p);
   const docs = hasDocs ? ([['Test report', (p.lab || 'Laboratory') + (p.cert ? ' · ' + p.cert + '-TR.pdf' : '')], ['Certificate of analysis', (p.cert || p.id) + '.pdf'], ['Origin declaration', 'Mine of origin · ' + String(p.origin || '').split(' · ')[0]]] as const).map(([n, f], i) => {
@@ -35,6 +35,10 @@ export function ProductDetailScreen() {
             <Ic name="flask" s={12} c={D.GOLD} w={2.4} /><T s={10.5} w={800} c={D.GOLD}>LAB-TESTED</T>
           </View>
         ) : null}
+        <Press label={saved ? 'Remove from wishlist' : 'Add to wishlist'} selected={saved} onPress={() => store.toggleWish(p.id)}
+          style={{ position: 'absolute', top: 12, right: 12, width: 36, height: 36, borderRadius: 18, backgroundColor: 'rgba(255,255,255,.92)', alignItems: 'center', justifyContent: 'center' }}>
+          <Ic name="heart" s={18} c={saved ? D.DANGER : D.heart} w={2.2} fill={saved ? D.DANGER : 'none'} />
+        </Press>
       </View>
       <T s={11.5} w={800} c={D.GD} style={{ marginTop: 16 }}>{[mineralName(p.mineral), p.form, p.id].filter(Boolean).join(' · ')}</T>
       <T s={24} w={800} ls={-0.02} style={{ marginTop: 3 }}>{p.name}</T>

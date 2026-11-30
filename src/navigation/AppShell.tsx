@@ -7,8 +7,8 @@ import { SCREEN_BG, SCREENS, TOPS } from '../screens';
 import { D } from '../theme';
 import type { AppScreen } from './types';
 
-/** Screens that own a tab: arriving on Home from any other screen shows the "Loading your dashboard…" overlay. */
-const TAB_SCREENS: AppScreen[] = ['cats', 'sellCats', 'orders', 'profile', 'minerals', 'lots'];
+/** Footer destinations. These stay mounted so a tap does not rebuild the previous page. */
+const FOOTER_TABS: AppScreen[] = ['home', 'cats', 'sellCats', 'orders', 'profile'];
 /** Status-bar colour per screen (the prototype's `statusBg`). */
 const statusBg = (sc: AppScreen) => (sc === 'welcome' || sc === 'otp' ? D.white : ['home', 'auth', 'kycDone', 'placed', 'sellDone'].includes(sc) ? D.cream : D.BG);
 
@@ -17,27 +17,22 @@ export function AppShell({ onOpenStarter }: { onOpenStarter?: () => void }) {
   const store = useStore(), s = store.state, m = store.meta();
   const insets = useSafeAreaInsets();
   const scroll = useRef<ScrollView>(null);
+  const footerScrolls = useRef<Partial<Record<AppScreen, ScrollView | null>>>({});
+  const footerVisited = useRef<AppScreen[]>([]);
   const [splash, setSplash] = useState(true);
-  const [homeLoad, setHomeLoad] = useState(false);
   const [kb, setKb] = useState(false);
-  const prev = useRef<AppScreen>(s.screen);
-  const homeTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
-  useEffect(() => { const t = setTimeout(() => setSplash(false), 1600); return () => { clearTimeout(t); if (homeTimer.current) clearTimeout(homeTimer.current); }; }, []);
-  useEffect(() => { scroll.current?.scrollTo({ y: 0, animated: false }); }, [s.scrollSeq]);
+  useEffect(() => { const t = setTimeout(() => setSplash(false), 1600); return () => clearTimeout(t); }, []);
+  useEffect(() => {
+    const node = FOOTER_TABS.includes(s.screen) ? footerScrolls.current[s.screen] : scroll.current;
+    node?.scrollTo({ y: 0, animated: false });
+  }, [s.scrollSeq, s.screen]);
   // Avoid the keyboard only while it is open: on Android 15+ edge-to-edge the hide event can leave the
   // KeyboardAvoidingView padded, which would push the bottom CTA / tab bar up after the keyboard closes.
   useEffect(() => {
     const show = Keyboard.addListener('keyboardDidShow', () => setKb(true)), hide = Keyboard.addListener('keyboardDidHide', () => setKb(false));
     return () => { show.remove(); hide.remove(); };
   }, []);
-  useEffect(() => {
-    const p = prev.current; prev.current = s.screen;
-    if (s.screen !== 'home' || p === 'home' || splash || s.booting || TAB_SCREENS.includes(p)) return;
-    setHomeLoad(true);
-    if (homeTimer.current) clearTimeout(homeTimer.current);
-    homeTimer.current = setTimeout(() => setHomeLoad(false), 1300);
-  }, [s.screen, splash, s.booting]);
   useEffect(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
       const st = store.state;
@@ -49,6 +44,8 @@ export function AppShell({ onOpenStarter }: { onOpenStarter?: () => void }) {
     return () => sub.remove();
   }, [store]);
 
+  const onFooter = FOOTER_TABS.includes(s.screen);
+  if (onFooter && !footerVisited.current.includes(s.screen)) footerVisited.current = [...footerVisited.current, s.screen];
   const Screen = SCREENS[s.screen], Top = TOPS[s.screen];
   const top = statusBg(s.screen);
   if (s.booting || splash) {
@@ -61,6 +58,10 @@ export function AppShell({ onOpenStarter }: { onOpenStarter?: () => void }) {
   }
   const ownInput = s.screen === 'chat' || s.screen === 'supportThread';
   const showCta = !!m.cta && !m.ownCta;
+  const scrollBody = {
+    contentContainerStyle: { flexGrow: 1 as const, paddingBottom: showCta || m.tabs || m.ownCta ? 0 : insets.bottom },
+    keyboardShouldPersistTaps: 'handled' as const, keyboardDismissMode: 'on-drag' as const, showsVerticalScrollIndicator: false,
+  };
   return (
     <View style={{ flex: 1, backgroundColor: SCREEN_BG[s.screen] || D.BG }}>
       <View style={{ height: insets.top, backgroundColor: top }} />
@@ -71,20 +72,28 @@ export function AppShell({ onOpenStarter }: { onOpenStarter?: () => void }) {
         {s.syncing ? <View pointerEvents="none" accessibilityLabel="Syncing" style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 2, backgroundColor: D.GOLD, opacity: 0.7, zIndex: 30 }} /> : null}
         {m.header ? <Header store={store} m={m} /> : null}
         {Top ? <Top /> : null}
-        {ownInput ? (
-          <Screen key={s.screen} />
-        ) : (
-          <ScrollView ref={scroll} style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1, paddingBottom: showCta || m.tabs || m.ownCta ? 0 : insets.bottom }}
-            keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" showsVerticalScrollIndicator={false}>
-            <Screen key={s.screen} onOpenStarter={onOpenStarter} />
+        {FOOTER_TABS.filter(sc => footerVisited.current.includes(sc)).map(sc => {
+          const Body = SCREENS[sc];
+          const active = onFooter && s.screen === sc;
+          return (
+            <ScrollView key={sc} ref={node => { footerScrolls.current[sc] = node; }}
+              style={active ? { flex: 1 } : { display: 'none' }} pointerEvents={active ? 'auto' : 'none'}
+              accessibilityElementsHidden={!active} importantForAccessibility={active ? 'auto' : 'no-hide-descendants'} {...scrollBody}>
+              <Body onOpenStarter={onOpenStarter} />
+            </ScrollView>
+          );
+        })}
+        {onFooter || ownInput ? null : (
+          <ScrollView ref={scroll} style={{ flex: 1 }} {...scrollBody}>
+            <Screen onOpenStarter={onOpenStarter} />
             {showCta ? <CtaArea store={store} m={m} /> : null}
           </ScrollView>
         )}
+        {ownInput ? <Screen key={s.screen} /> : null}
         {m.tabs ? <TabBar store={store} m={m} /> : null}
       </KeyboardAvoidingView>
       {s.toast ? <Toast text={s.toast} tabs={!!m.tabs} /> : null}
       <Sheet store={store} />
-      {homeLoad ? <Loader msg={s.user ? 'Loading your dashboard…' : 'Loading verified lots…'} /> : null}
     </View>
   );
 }

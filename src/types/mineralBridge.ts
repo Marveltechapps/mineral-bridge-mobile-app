@@ -231,6 +231,9 @@ export interface Auction {
   startsAt?: number;
   bids: Bid[];
   result?: 'won' | 'lost' | 'closed';
+  /** Final amount from the server outcome. Used after close, including when the bid list is empty. */
+  winAmt?: number;
+  closeReason?: 'sold' | 'reserve_not_met' | 'no_bids';
   outbid?: boolean;
   autoMax?: number;
   orderId?: string;

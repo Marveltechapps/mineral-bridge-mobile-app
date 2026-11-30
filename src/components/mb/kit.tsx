@@ -265,9 +265,9 @@ export function KV({ rows, style }: { rows: (false | null | undefined | '' | [st
   );
 }
 /** Divided list row inside a Card. */
-export function Row({ children, last, style, onPress, pv = 11 }: { children: React.ReactNode; last?: boolean; style?: S; onPress?: () => void; pv?: number }) {
+export function Row({ children, last, style, onPress, label, pv = 11 }: { children: React.ReactNode; last?: boolean; style?: S; onPress?: () => void; label?: string; pv?: number }) {
   const s2 = [{ flexDirection: 'row' as const, alignItems: 'center' as const, gap: 10, paddingVertical: pv, borderBottomWidth: last ? 0 : 1, borderBottomColor: D.BOR }, style];
-  if (onPress) return <Press scale={0.99} onPress={onPress} style={s2}>{children}</Press>;
+  if (onPress) return <Press scale={0.99} label={label} onPress={onPress} style={s2}>{children}</Press>;
   return <View style={s2}>{children}</View>;
 }
 /** Rounded square icon tile (TINT background). */

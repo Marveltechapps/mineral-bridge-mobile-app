@@ -646,6 +646,8 @@ export function mapAuctionSummary(a: AuctionSummary): Auction {
     qty,
     status: a.status,
     start: moneyMajor(a.bid),
+    ...(a.status === 'ended' && (a.outcome === 'sold' || a.outcome === 'reserve_not_met') ? { winAmt: moneyMajor(a.bid) } : {}),
+    ...(a.outcome === 'sold' || a.outcome === 'reserve_not_met' || a.outcome === 'no_bids' ? { closeReason: a.outcome } : {}),
     endsAt: ts(a.closesAt),
     startsAt: ts(a.opensAt),
     bids: [],
@@ -681,31 +683,40 @@ export function mapAuctionDetail(d: AuctionDetail, bids: BidDto[] = [], prev?: A
     mine: d.bidding.yourBid !== null || !!prev?.mine,
     leading: d.bidding.youAreHighest,
     outbid: d.status === 'live' && d.bidding.yourBid !== null && !d.bidding.youAreHighest,
-    orderId: prev?.orderId,
+    orderId: (d.outcome?.youWon && d.outcome.orderRef) || prev?.orderId,
     autoMax: prev?.autoMax,
+    winAmt: d.outcome?.winningBid ? moneyMajor(d.outcome.winningBid) : undefined,
+    closeReason: d.outcome?.result === 'sold' || d.outcome?.result === 'reserve_not_met' || d.outcome?.result === 'no_bids' ? d.outcome.result : undefined,
   };
   if (!mapped.length && hi && !a.bids.length) a.bids = [{ who: d.bidding.youAreHighest ? 'You' : 'Bidder', amt: hi, at: Date.now() }];
   // BUG-018: prefer server outcome.youWon over inferring from youAreHighest + reserveMet.
   if (d.status === 'ended') {
     if (d.outcome?.youWon) a.result = 'won';
     else if (d.outcome?.result === 'sold') a.result = d.bidding.yourBid !== null ? 'lost' : 'closed';
+    else if (d.outcome?.result === 'reserve_not_met' || d.outcome?.result === 'no_bids') a.result = 'closed';
     else if (d.outcome && d.outcome.result !== 'sold') a.result = d.bidding.yourBid !== null ? 'lost' : 'closed';
     else a.result = d.bidding.youAreHighest && d.bidding.reserveMet ? 'won' : d.bidding.yourBid !== null ? 'lost' : 'closed';
+    if (a.winAmt == null && hi) a.winAmt = hi;
   }
   return a;
 }
 
-/** Overlay a `status=mine` row onto an auction (ended -> won/lost). */
+/** Overlay a `status=mine` row onto an auction (ended -> won/lost/unsold). */
 export function applyMyBid(a: Auction, r: MyBidRow): Auction {
-  const ended = r.status === 'ended' || r.status === 'won' || r.status === 'lost' || a.status === 'ended';
+  const ended = r.status === 'ended' || r.status === 'won' || r.status === 'lost' || r.status === 'reserve_not_met' || r.status === 'closed' || a.status === 'ended';
   // BUG-018: only treat as won when the mine-row status is explicitly `won`.
   const won = r.status === 'won';
+  const unsold = r.status === 'reserve_not_met' || r.status === 'closed' || r.outcome === 'reserve_not_met' || r.outcome === 'no_bids';
+  const winAmt = r.winningBid ? moneyMajor(r.winningBid) : a.winAmt;
+  const closeReason = r.outcome === 'sold' || r.outcome === 'reserve_not_met' || r.outcome === 'no_bids' ? r.outcome : a.closeReason;
   return {
     ...a,
     mine: true,
-    leading: r.youAreHighest,
+    leading: ended ? false : r.youAreHighest,
     outbid: a.status === 'live' && !r.youAreHighest,
-    ...(ended ? { result: won ? ('won' as const) : ('lost' as const), status: 'ended' as const } : {}),
+    ...(winAmt ? { winAmt } : {}),
+    ...(closeReason ? { closeReason } : {}),
+    ...(ended ? { result: won ? ('won' as const) : unsold ? ('closed' as const) : ('lost' as const), status: 'ended' as const } : {}),
   };
 }
 

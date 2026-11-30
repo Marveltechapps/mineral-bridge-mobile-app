@@ -5,6 +5,7 @@ import { Ic, RadGrad, T } from '../../components/mb/base';
 import { Btn, Card, IconTile, Row, Section } from '../../components/mb/kit';
 import { BUYER_TYPES, SELLER_TYPES } from '../../lib/mb4';
 import { D } from '../../theme';
+import { SUPPORT_EMAIL, SUPPORT_PHONE } from '../support/supportVals';
 import { mineOf } from '../auctions/auctionVals';
 import { NavyCard } from '../orders/OrderTrackingScreen';
 
@@ -19,7 +20,7 @@ export function MenuGroup({ title, rows }: { title: string; rows: MenuRow[] }) {
       <Section t={title} />
       <Card>
         {rows.map(([icn, t, v, onPress], i) => (
-          <Row key={t} last={i === rows.length - 1} pv={12} style={{ gap: 12 }} onPress={onPress}>
+          <Row key={t} label={t} last={i === rows.length - 1} pv={12} style={{ gap: 12 }} onPress={onPress}>
             <IconTile icon={icn} sz={38} r={12} c={D.GD} />
             <View style={{ flex: 1, minWidth: 0 }}>
               <T s={14} w={800}>{t}</T>
@@ -36,7 +37,7 @@ export function MenuGroup({ title, rows }: { title: string; rows: MenuRow[] }) {
 /** Profile tab (`scr_profile`). */
 export function ProfileScreen() {
   const store = useStore(), s = store.state, u = s.user;
-  const help: MenuRow = ['help', 'Help & support', 'Phone, SMS, email, WhatsApp, chat', () => store.go('help')];
+  const help: MenuRow = ['help', 'Help & support', SUPPORT_EMAIL + ' · ' + SUPPORT_PHONE, () => store.go('help')];
   const toAuth = (mode: 'signup' | 'signin') => { store.setState(x => ({ auth: { ...x.auth, mode }, authErr: '' })); store.go('auth'); };
   if (!u) {
     return (
@@ -52,6 +53,7 @@ export function ProfileScreen() {
           <View style={{ flex: 1 }}><Btn label="Create account" onPress={() => toAuth('signup')} /></View>
           <View style={{ flex: 1 }}><Btn label="Sign in" kind="ghost" onPress={() => toAuth('signin')} /></View>
         </View>
+        <View style={{ marginTop: 16 }}><MenuGroup title="Saved" rows={[['heart', 'Wishlist', s.wish.length ? s.wish.length + (s.wish.length === 1 ? ' saved lot' : ' saved lots') : 'Saved lots', () => store.go('wish')]]} /></View>
         <View style={{ marginTop: 16 }}><MenuGroup title="Help" rows={[help]} /></View>
       </View>
     );
@@ -86,6 +88,7 @@ export function ProfileScreen() {
         ['shield', 'KYC & documents', kycWordOf(u.kyc), () => store.go('kycStatus')],
       ]} />
       <MenuGroup title="Activity" rows={[
+        ['heart', 'Wishlist', s.wish.length ? s.wish.length + (s.wish.length === 1 ? ' saved lot' : ' saved lots') : 'Saved lots', () => store.go('wish')],
         ['gavel', 'Auctions', A.filter(a => a.status === 'live').length + ' live · ' + A.filter(a => mineOf(a) && a.status !== 'ended').length + ' with your bids', () => store.go('auctions', { atab: 'live' })],
         ['refund', 'Refunds', openRf ? openRf + ' in progress' : 'Request and track refunds', () => store.go('refunds')],
         ['box', 'Orders & sell requests', s.orders.length + ' in your history', () => store.jump('orders')],

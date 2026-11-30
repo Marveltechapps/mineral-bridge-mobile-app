@@ -3,11 +3,11 @@ import { Image, ScrollView, StyleSheet, View } from 'react-native';
 import { useStore } from '../../context/AppStore';
 import { Grad, Ic, Rise, T } from '../../components/mb/base';
 import { IMG, ImFill, imBg, remotePhoto } from '../../components/mb/art';
-import { Grid2, IconBtn, Press } from '../../components/mb/kit';
+import { IconBtn, Press } from '../../components/mb/kit';
 import { CATS, PRODUCTS } from '../../lib/mb4';
 import { CAT_TINT, catKey, D, SHADOW } from '../../theme';
 import { CatalogueState } from '../buy/CatalogueState';
-import { byAvailable, ProductCard } from '../buy/productCard';
+import { byAvailable, ProductGrid } from '../buy/productCard';
 
 const firstName = (u: { name?: string; business?: string; email?: string } | null) =>
   u ? (String(u.name || '').trim().split(' ')[0] || String(u.business || '').trim() || String(u.email || '').split('@')[0] || 'Trader') : 'Guest';
@@ -76,12 +76,15 @@ export function DashboardScreen() {
       <View style={st.hero}>
         <Image source={IMG.grains} resizeMode="cover" style={[StyleSheet.absoluteFill, { width: '100%', height: '100%' }]} />
         <Grad angle={105} stops={[[0.08, 'rgba(14,26,51,.94)'], [0.45, 'rgba(20,40,75,.8)'], [1, 'rgba(20,40,75,.12)']]} />
-        <View style={{ padding: 20, maxWidth: '78%' }}>
-          <View style={st.heroTag}><T s={10} w={800} c={D.white} ls={0.08}>INSPECTED · CERTIFIED · TRACKED</T></View>
-          <T s={22} w={800} c={D.white} lh={1.12} style={{ marginTop: 11 }}>Verified minerals, from mine to delivery.</T>
-          <View style={{ flexDirection: 'row', gap: 8, marginTop: 15 }}>
+          <View style={{ padding: 20 }}>
+          <View style={{ maxWidth: '78%' }}>
+            <View style={st.heroTag}><T s={10} w={800} c={D.white} ls={0.08}>INSPECTED · CERTIFIED · TRACKED</T></View>
+            <T s={22} w={800} c={D.white} lh={1.12} style={{ marginTop: 11 }}>Verified minerals, from mine to delivery.</T>
+          </View>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 15 }}>
             <Press onPress={() => toBuy()} style={[st.heroBtn, { backgroundColor: D.GOLD }]}><T s={12.5} w={800} c={D.G}>Buy minerals</T></Press>
             <Press onPress={() => store.jump('sellCats')} style={[st.heroBtn, { backgroundColor: 'rgba(255,255,255,.14)', borderWidth: 1, borderColor: 'rgba(255,255,255,.4)' }]}><T s={12.5} w={800} c={D.white}>Sell minerals</T></Press>
+            <Press onPress={() => store.go('auctions', { atab: 'live' })} style={[st.heroBtn, { backgroundColor: 'rgba(255,255,255,.14)', borderWidth: 1, borderColor: 'rgba(255,255,255,.4)' }]}><T s={12.5} w={800} c={D.white}>Auctions</T></Press>
           </View>
         </View>
       </View>
@@ -139,7 +142,7 @@ export function DashboardScreen() {
         return (
           <View key={c.id} style={{ marginTop: 24 }}>
             <Head t={c.name + ' · ' + lots.length} onAll={() => toBuy(c.id)} />
-            <Grid2>{lots.map(p => <ProductCard key={p.id} store={store} p={p} />)}</Grid2>
+            <ProductGrid store={store} products={lots} />
           </View>
         );
       })}

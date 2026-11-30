@@ -14,9 +14,9 @@ export function aucCard(store: MBStore, a: Auction) {
   return {
     id: a.id, name: p.name, qty: a.qty + ' ' + p.unit, im: prodIm(p), live, up, urgent: live && a.endsAt - now < 36e5,
     pill: live ? 'LIVE' : up ? 'UPCOMING' : 'ENDED', pillBg: live ? '#C2412D' : up ? '#D9B456' : '#14284B', pillFg: up ? '#14284B' : '#fff',
-    priceLabel: live ? 'Current bid' : up ? 'Starting bid' : 'Sold for', price: MB.money(up ? a.start : store.aucCur(a)),
+    priceLabel: live ? 'Current bid' : up ? 'Starting bid' : a.closeReason === 'reserve_not_met' ? 'Highest bid' : a.closeReason === 'no_bids' ? 'Starting bid' : 'Sold for', price: MB.money(up || a.closeReason === 'no_bids' ? a.start : store.aucCur(a)),
     timeLabel: live ? 'Ends in' : up ? 'Opens in' : 'Ended', time: live ? store.left(a.endsAt - now) : up ? store.left((a.startsAt || 0) - now) : MB.fmt(a.endsAt), timeFg: live && a.endsAt - now < 36e5 ? '#C2412D' : '#0E1A33',
-    myTag: a.result === 'won' ? 'You won' : a.result === 'lost' ? 'Outbid · ended' : live && mine ? (lead ? 'You are leading' : 'You are outbid') : up && s.reminders[a.id] ? 'Reminder on' : '',
+    myTag: a.result === 'won' ? 'You won' : a.result === 'lost' ? 'Outbid · ended' : a.closeReason === 'reserve_not_met' ? 'Reserve not met' : a.closeReason === 'no_bids' ? 'No bids' : live && mine ? (lead ? 'You are leading' : 'You are outbid') : up && s.reminders[a.id] ? 'Reminder on' : '',
     myBg: a.result === 'won' || (live && lead) ? '#E2F2E9' : (live && mine) || a.result === 'lost' ? '#FDECEA' : '#F1EFE9',
     myFg: a.result === 'won' || (live && lead) ? '#17704C' : (live && mine) || a.result === 'lost' ? '#B42318' : '#3A3940',
     tap: () => store.openAuction(a.id),

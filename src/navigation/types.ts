@@ -10,6 +10,6 @@ export type AppScreen =
   | 'orders' | 'order' | 'quote' | 'contract' | 'payInsp' | 'sellConfirm' | 'report' | 'pay'
   | 'refund' | 'cancel' | 'refunds' | 'receipt' | 'chat' | 'shipment'
   | 'sellCats' | 'sellForm' | 'sellDone'
-  | 'profile' | 'editProfile' | 'bizType' | 'kycStatus' | 'notifs' | 'prefs' | 'help'
+  | 'profile' | 'editProfile' | 'bizType' | 'kycStatus' | 'notifs' | 'prefs' | 'help' | 'wish'
   | 'auctions' | 'auction' | 'auctionWon' | 'doc'
   | 'contactOtp' | 'priceVar' | 'support' | 'supportThread';

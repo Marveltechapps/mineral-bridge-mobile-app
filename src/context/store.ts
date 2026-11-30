@@ -8,8 +8,10 @@ import type { Auction, DocSpec, KycDocId, KycFile, Order, Product } from '../typ
 import { EMPTY_USER, emptyDraft, emptyRefund, fresh } from './state';
 import type { AppState, Errs } from './state';
 import { imgFor } from '../lib/images';
-import { kycRequiredDocIds, moneyMajor, paymentSubmitError, pendingVariation, productHasLotDocuments, productIsSoldOut, resolveCountryCode, screenPollsOrders } from '../lib/mappers';
+import { kycRequiredDocIds, moneyMajor, paymentSubmitError, pendingVariation, productIsSoldOut, resolveCountryCode, screenPollsOrders } from '../lib/mappers';
+import { sellerPayoutErrors } from '../lib/sellerPayout';
 import { Remote, contactIdentifier, fmtBytes } from './remote';
+import { readWish, wishIds, writeWish } from '../lib/wish';
 import type { OtpChannel, ProductDocumentType } from '../api/types';
 
 export const ACTION: Record<string, string> = { quote: 'Review quotation', contract: 'Review and sign e-contract', payInsp: 'Submit payment details', sellConfirm: 'Submit seller confirmation form', report: 'Review inspection reports', pay: 'Make payment', receipt: 'Confirm receipt', priceVar: 'Review price update' };
@@ -65,6 +67,8 @@ export class MBStore {
   private ticker?: ReturnType<typeof setInterval>;
   private pending = new Set<Promise<unknown>>();
   private dueSeen = new Map<string, number>();
+  /** Bumps when the wishlist changes so a late disk read cannot overwrite a tap. */
+  private wishEpoch = 0;
   version = 0;
 
   subscribe = (fn: () => void) => { this.listeners.add(fn); return () => { this.listeners.delete(fn); }; };
@@ -92,6 +96,7 @@ export class MBStore {
   start() {
     if (this.ticker) return;
     this.remote.start();
+    void this.task(this.hydrateWish());
     this.ticker = setInterval(() => {
       const st = this.state;
       if (st.screen === 'pay' && st.pmethod === 'Bitcoin') return this.setState({ tick: Date.now() });
@@ -111,6 +116,25 @@ export class MBStore {
   stop() { if (this.ticker) clearInterval(this.ticker); this.ticker = undefined; this.remote.stop(); }
 
   flash(t: string) { if (this.toastTimer) clearTimeout(this.toastTimer); this.setState({ toast: t }); this.toastTimer = setTimeout(() => this.setState({ toast: '' }), 2400); }
+
+  /** Add or remove one lot. The cart is not touched. Duplicates are ignored. */
+  toggleWish(pid: string) {
+    const id = String(pid || '').trim();
+    if (!id) return;
+    this.wishEpoch++;
+    const cur = wishIds(this.state.wish);
+    const wish = cur.includes(id) ? cur.filter(x => x !== id) : [...cur, id];
+    this.setState({ wish });
+    void this.task(writeWish(wish));
+  }
+
+  /** Restore the wishlist saved on this device. Called once from `start`. */
+  async hydrateWish() {
+    const epoch = this.wishEpoch;
+    const ids = await readWish();
+    if (epoch !== this.wishEpoch || !ids.length) return;
+    this.setState({ wish: ids });
+  }
   go(s: AppScreen, extra?: Partial<AppState>) { this.setState(x => Object.assign({ stack: [...x.stack, x.screen], screen: s, sortOpen: false }, extra || {})); this.top(); }
   resume(ret0: string) {
     let ret = ret0 as AppScreen | '';
@@ -122,7 +146,10 @@ export class MBStore {
     this.top();
     if (ret === 'checkout') setTimeout(() => this.prefillShip(), 0);
   }
-  jump(s: AppScreen, extra?: Partial<AppState>) { this.setState(Object.assign({ stack: [], screen: s, sortOpen: false }, extra || {})); this.top(); }
+  jump(s: AppScreen, extra?: Partial<AppState>) {
+    // One update so a footer tap paints the next tab immediately, instead of rendering twice (screen, then scroll).
+    this.setState(x => Object.assign({ stack: [], screen: s, sortOpen: false }, extra || {}, { scrollSeq: x.scrollSeq + 1 }));
+  }
   back() {
     this.setState(x => { const st = [...x.stack]; const p = st.pop(); return p ? { stack: st, screen: p } : { screen: x.user ? 'home' : 'welcome' }; });
     this.top();
@@ -255,6 +282,7 @@ export class MBStore {
       kycStatus: { header: 1, canBack: 1, title: 'KYC & documents', cta: u && u.kyc === 'none' ? 'Start verification' : '' },
       notifs: { tabs: '', header: 1, canBack: 1, title: 'Notifications', readAll: s.unread > 0 || s.notifs.some(n => !n.read) ? 1 : 0 }, prefs: { header: 1, canBack: 1, title: 'Notification channels' },
       help: { header: 1, canBack: 1, title: 'Help & support' },
+      wish: { header: 1, canBack: 1, title: 'Wishlist', sub: s.wish.length ? s.wish.length + (s.wish.length === 1 ? ' saved lot' : ' saved lots') : '' },
       auctions: { header: 1, canBack: 1, title: 'Auctions' },
       auction: Object.assign({ header: 1, canBack: 1, title: 'Auction', sub: s.aid, ctaIcon: (this.aucOf() || { status: '' }).status === 'live' ? 'gavel' : undefined }, this.aucCta()),
       auctionWon: { cta: this.aucWonCta(), cta2: 'Back to auctions', ownCta: 1 },
@@ -469,10 +497,7 @@ export class MBStore {
   }
   submitSellConfirm() {
     if (!this.stepOpen()) return;
-    const f = this.state.sc, e: Errs = {};
-    if (!f.method) e.method = 'Choose how you want to be paid';
-    if (!f.bank.trim()) e.bank = f.method === 'UPI' ? 'Account holder name is required' : 'Bank / wallet name is required';
-    if (f.method === 'UPI') { if (!/^[\w.-]{2,}@[a-zA-Z]{2,}$/.test(f.account.trim())) e.account = 'Enter a valid UPI ID, e.g. name@okbank'; } else if (f.account.trim().length < 6) e.account = 'Enter a valid account or wallet number';
+    const f = this.state.sc, e: Errs = sellerPayoutErrors(f);
     if (!f.date) e.date = 'Choose an inspection date';
     if (!f.time) e.time = 'Choose a time';
     if (!f.address.trim()) e.address = 'Inspection location is required';
@@ -589,7 +614,7 @@ export class MBStore {
 
   // ---- Auctions
   aucOf(id?: string) { return (this.state.auctions || []).find(a => a.id === (id || this.state.aid)); }
-  aucCur(a: Auction) { return a.bids.length ? a.bids[a.bids.length - 1].amt : a.start; }
+  aucCur(a: Auction) { if (a.status === 'ended' && a.winAmt && a.winAmt > 0) return a.winAmt; return a.bids.length ? a.bids[a.bids.length - 1].amt : a.start; }
   aucInc(a: Auction) { return a.inc && a.inc > 0 ? a.inc : 500; }
   aucMin(a: Auction) { if (a.minNext && a.minNext > 0) return a.minNext; return a.bids.length ? this.aucCur(a) + this.aucInc(a) : a.start; }
   patchAuc(id: string, fn: (a: Auction) => Auction) { this.setState(x => ({ auctions: x.auctions.map(a => (a.id === id ? fn(JSON.parse(JSON.stringify(a))) : a)) })); }

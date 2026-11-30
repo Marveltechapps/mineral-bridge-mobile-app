@@ -3,11 +3,15 @@ import { MBStore } from './store';
 
 const Ctx = createContext<MBStore | null>(null);
 
-export function AppStoreProvider({ children }: { children: React.ReactNode }) {
-  const ref = useRef<MBStore | null>(null);
+export function AppStoreProvider({ children, store: given }: { children: React.ReactNode; store?: MBStore }) {
+  const ref = useRef<MBStore | null>(given ?? null);
   if (!ref.current) ref.current = new MBStore();
   const store = ref.current;
-  useEffect(() => { store.start(); return () => store.stop(); }, [store]);
+  useEffect(() => {
+    if (given) return;
+    store.start();
+    return () => store.stop();
+  }, [store, given]);
   return <Ctx.Provider value={store}>{children}</Ctx.Provider>;
 }
 

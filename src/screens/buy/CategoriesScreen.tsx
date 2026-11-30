@@ -2,11 +2,11 @@ import React from 'react';
 import { StyleSheet, TextInput, View } from 'react-native';
 import { useStore } from '../../context/AppStore';
 import { Ic, jakarta, T } from '../../components/mb/base';
-import { Chip, ChipRow, Empty, Grid2, IconBtn, Press } from '../../components/mb/kit';
+import { Chip, ChipRow, Empty, IconBtn, Press } from '../../components/mb/kit';
 import { CATS, catOf, mineralName, PRODUCTS } from '../../lib/mb4';
 import { D } from '../../theme';
 import { CatalogueState } from './CatalogueState';
-import { byAvailable, ProductCard } from './productCard';
+import { byAvailable, ProductGrid } from './productCard';
 
 /** Search field of the Buy / Sell tops. */
 export function SearchBox({ value, onChange, placeholder, label }: { value: string; onChange: (t: string) => void; placeholder: string; label: string }) {
@@ -48,7 +48,7 @@ export function CategoriesScreen() {
   return (
     <View style={{ paddingTop: 6, paddingHorizontal: 16, paddingBottom: 26 }}>
       <T s={12} w={700} c={D.MUT} style={{ marginTop: 4, marginHorizontal: 2, marginBottom: 10 }}>{list.length + (list.length === 1 ? ' lot' : ' lots')}</T>
-      {list.length ? <Grid2>{list.map(p => <ProductCard key={p.id} store={store} p={p} />)}</Grid2>
+      {list.length ? <ProductGrid store={store} products={list} />
         : <Empty icon="search" title="No lots found" msg="Try another mineral, form or country." cta="Clear search" onCta={() => store.setState({ search: '', cat: '' })} />}
     </View>
   );

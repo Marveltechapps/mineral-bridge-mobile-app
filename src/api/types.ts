@@ -717,6 +717,7 @@ export interface AuctionSummary {
   status: AuctionStatus;
   bid: Money;
   bidLabel: string;
+  outcome?: string | null;
   closesAt: string;
   opensAt: string;
   countdownDisplay: string;
@@ -735,6 +736,8 @@ export interface MyBidRow {
   highestBid: Money;
   youAreHighest: boolean;
   status: string;
+  outcome?: string | null;
+  winningBid?: Money | null;
   closesAt: string;
 }
 
@@ -759,7 +762,7 @@ export interface AuctionDetail {
     youAreHighest: boolean;
   };
   /** Present when status is ended — authoritative win/loss (BUG-018). */
-  outcome?: { result: string; winnerId: string | null; youWon: boolean } | null;
+  outcome?: { result: string; winnerId: string | null; youWon: boolean; winningBid?: Money | null; orderRef?: string | null } | null;
   closesAt: string;
   antiSniping: { enabled: boolean; extendByMinutes: number; withinMinutes: number };
   bindingNote: string;
@@ -807,7 +810,7 @@ export type AuctionWsEvent =
   | { event: 'bid.placed'; at: string; data: { bid: { id: string; bidderLabel: string; amount: Money; placedAt: string; isYours: boolean }; highestBid: Money; bidCount: number; reserveMet: boolean; version: number } }
   | { event: 'bidder.outbid'; at: string; data: { auctionId: string; auctionName: string; newHighestBid: Money; closesAt: string; yourBid: Money } }
   | { event: 'auction.extended'; at: string; data: { closesAt: string; reason: string } }
-  | { event: 'auction.closed'; at: string; data: { outcome: 'won' | 'lost' | 'reserve_not_met'; winningBid: Money | null; yourBid: Money | null } }
+  | { event: 'auction.closed'; at: string; data: { outcome: 'won' | 'lost' | 'reserve_not_met' | 'no_bids' | 'unsold'; winningBid: Money | null; yourBid: Money | null } }
   | { event: 'pong'; at: string }
   | { event: 'error'; at?: string; data?: { code?: string; message?: string } };
 
