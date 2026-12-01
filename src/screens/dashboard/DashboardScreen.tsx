@@ -1,6 +1,7 @@
 import React, { useEffect } from 'react';
 import { Image, ScrollView, StyleSheet, View } from 'react-native';
 import { useStore } from '../../context/AppStore';
+import { inOrderQueue } from '../../lib/mappers';
 import { Grad, Ic, Rise, T } from '../../components/mb/base';
 import { IMG, ImFill, imBg, remotePhoto } from '../../components/mb/art';
 import { IconBtn, Press } from '../../components/mb/kit';
@@ -52,8 +53,9 @@ function Head({ t, onAll }: { t: string; onAll?: () => void }) {
 export function DashboardScreen() {
   const store = useStore(), s = store.state, u = s.user;
   useEffect(() => { void store.task(store.remote.loadCatalogue()); }, [store]);
-  const views = u ? s.orders.map(o => store.view(o)) : [], act = views.filter(v => v.you).slice(0, 3);
-  const stats: [string, number, 'buy' | 'sell'][] = [['Action needed', views.filter(v => v.you).length, 'buy'], ['Active orders', views.filter(v => v.kind === 'buy' && !v.done && !v.rej).length, 'buy'], ['Sell requests', views.filter(v => v.kind === 'sell' && !v.done && !v.rej).length, 'sell']];
+  const rows = u ? s.orders.map(o => ({ o, v: store.view(o) })) : [];
+  const act = rows.filter(r => r.v.you && inOrderQueue(r.o, r.v, 'active')).map(r => r.v).slice(0, 3);
+  const stats: [string, number, 'buy' | 'sell'][] = [['Action needed', rows.filter(r => r.v.you && inOrderQueue(r.o, r.v, 'active')).length, 'buy'], ['Active orders', rows.filter(r => r.v.kind === 'buy' && inOrderQueue(r.o, r.v, 'active')).length, 'buy'], ['Sell requests', rows.filter(r => r.v.kind === 'sell' && inOrderQueue(r.o, r.v, 'active')).length, 'sell']];
   const toBuy = (cat = '') => store.jump('cats', { cat, search: '' });
   const lotsOf = (minerals: readonly (readonly [string, ...string[]])[]) => PRODUCTS.filter(x => minerals.some(([m]) => m === x.mineral));
   const rejected = u && u.kyc === 'rejected';
@@ -92,7 +94,7 @@ export function DashboardScreen() {
       {u ? (
         <View style={{ flexDirection: 'row', gap: 8, marginTop: 14 }}>
           {stats.map(([l, n, ot]) => (
-            <Press key={l} onPress={() => store.jump('orders', { otab: ot })} style={st.stat}>
+            <Press key={l} onPress={() => store.jump('orders', { otab: ot, oqueue: 'active' })} style={st.stat}>
               <T s={20} w={800} c={l === 'Action needed' && n ? D.AMBER : D.INK}>{String(n)}</T>
               <T s={11} w={700} c={D.MUT} style={{ marginTop: 2 }}>{l}</T>
             </Press>
@@ -102,7 +104,7 @@ export function DashboardScreen() {
 
       {act.length > 0 ? (
         <View style={{ marginTop: 20 }}>
-          <Head t="Needs your action" onAll={() => store.jump('orders')} />
+          <Head t="Needs your action" onAll={() => store.jump('orders', { oqueue: 'active' })} />
           <View style={st.list}>
             {act.map((o, i) => (
               <Press key={o.id} scale={0.99} onPress={() => store.go('order', { oid: o.id })} style={[st.actRow, { borderBottomWidth: i < act.length - 1 ? 1 : 0 }]}>
@@ -119,7 +121,7 @@ export function DashboardScreen() {
       ) : null}
 
       <View style={{ marginTop: 22 }}>
-        <Head t="Mineral categories" onAll={() => toBuy()} />
+        <Head t="Mineral categories" />
         {!CATS.length ? <CatalogueState what="minerals" /> : (
           <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16 }} contentContainerStyle={{ gap: 14, paddingHorizontal: 16, paddingTop: 2, paddingBottom: 4 }}>
             {CATS.map(c => {

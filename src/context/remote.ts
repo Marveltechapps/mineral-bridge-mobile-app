@@ -29,7 +29,7 @@ import * as MB from '../lib/mb4';
 import {
   applyMyBid, gramsPer, ID_TYPE_LABELS, ID_TYPE_WIRE, isOutgoingChatAuthor, KYC_DOC_TO_KIND, KYC_KIND_TO_DOC, mapAuctionDetail, mapAuctionSummary, mapCategory,
   mapDocumentRows, mapKycToUser, mapMeToUser, mapNotification, mapOrderDetail, mapProduct, mapRefund, mapShipment, moneyMajor,
-  paymentWireSendsReference, pendingVariation, quotationNumber, quotationNumberToSubmit, resolveCountryCode, stageIndexOf, ts,
+  otpResendAt, paymentWireSendsReference, pendingVariation, quotationNumber, quotationNumberToSubmit, resolveCountryCode, stageIndexOf, ts,
 } from '../lib/mappers';
 import type { Auction, ChatMsg, KycDocId, KycFile, Notif, Order, OrderItem, Refund } from '../types/mineralBridge';
 import type { AppScreen } from '../navigation/types';
@@ -276,7 +276,7 @@ export class Remote {
       const res = await authSvc.requestOtp({
         intent: a.mode, channel: a.method, identifier: this.otpIdentifier(), ...(a.mode === 'signup' ? { fullName: a.name.trim() } : {}),
       });
-      this.s.setState({ challengeId: res.challengeId, maskedDest: res.maskedDestination, devOtp: __DEV__ ? res.developmentOtp ?? '' : '', resendAt: ts(res.resendAvailableAt), otp: '', otpErr: '', authErr: '', registrationToken: '' });
+      this.s.setState({ challengeId: res.challengeId, maskedDest: res.maskedDestination, devOtp: __DEV__ ? res.developmentOtp ?? '' : '', resendAt: otpResendAt(res.resendAvailableAt), otp: '', otpErr: '', authErr: '', registrationToken: '' });
       this.s.go('otp');
     }, { flag: 'authBusy', onFail: e => this.s.setState({ authErr: this.fieldMsg(e, ['identifier', 'fullName']) }) });
   }
@@ -292,7 +292,7 @@ export class Remote {
     if (x.resendAt > Date.now()) return this.s.flash('You can request a new code in ' + Math.max(1, Math.ceil((x.resendAt - Date.now()) / 1000)) + 's');
     await this.run('otp:resend', async () => {
       const res = await authSvc.resendOtp(x.challengeId, x.auth.method);
-      this.s.setState({ challengeId: res.challengeId, resendAt: ts(res.resendAvailableAt), devOtp: __DEV__ ? res.developmentOtp ?? '' : '', otp: '', otpErr: '' });
+      this.s.setState({ challengeId: res.challengeId, resendAt: otpResendAt(res.resendAvailableAt), devOtp: __DEV__ ? res.developmentOtp ?? '' : '', otp: '', otpErr: '' });
       this.s.flash('A new code was sent');
     }, { flag: 'authBusy' });
   }
@@ -372,7 +372,7 @@ export class Remote {
     await this.run('contact:start', async () => {
       const res = await meSvc.contactChange({ channel, identifier });
       this.s.setState({
-        contact: { field, channel, identifier, challengeId: res.challengeId, masked: res.maskedDestination, resendAt: res.resendAvailableAt ? ts(res.resendAvailableAt) : Date.now() + 30000, devOtp: __DEV__ ? res.developmentOtp ?? '' : '' },
+        contact: { field, channel, identifier, challengeId: res.challengeId, masked: res.maskedDestination, resendAt: otpResendAt(res.resendAvailableAt), devOtp: __DEV__ ? res.developmentOtp ?? '' : '' },
         contactCode: '', contactErr: '', editErr: {},
       });
       this.s.go('contactOtp');
@@ -385,7 +385,7 @@ export class Remote {
     if (c.resendAt > Date.now()) return this.s.flash('You can request a new code in ' + Math.max(1, Math.ceil((c.resendAt - Date.now()) / 1000)) + 's');
     await this.run('contact:resend', async () => {
       const res = await meSvc.contactChange({ channel: c.channel, identifier: c.identifier });
-      this.s.setState({ contact: { ...c, challengeId: res.challengeId, masked: res.maskedDestination || c.masked, resendAt: res.resendAvailableAt ? ts(res.resendAvailableAt) : Date.now() + 30000, devOtp: __DEV__ ? res.developmentOtp ?? '' : '' }, contactCode: '', contactErr: '' });
+      this.s.setState({ contact: { ...c, challengeId: res.challengeId, masked: res.maskedDestination || c.masked, resendAt: otpResendAt(res.resendAvailableAt), devOtp: __DEV__ ? res.developmentOtp ?? '' : '' }, contactCode: '', contactErr: '' });
       this.s.flash('A new code was sent');
     }, { flag: 'contactBusy' });
   }
@@ -748,35 +748,51 @@ export class Remote {
 
   async loadOrders() {
     if (!this.st.user) return;
+    const generation = ++this.orderLoadGen;
+    const known = new Set(this.st.orders.map(o => o.id));
     this.s.setState({ ordersLoading: true });
     try {
-      const cards: OrderCard[] = [];
-      let cursor: string | undefined;
-      for (let i = 0; i < 3; i++) {
-        const page = await ordersSvc.listOrders({ limit: 30, cursor });
-        cards.push(...page.items);
-        if (!page.nextCursor) break;
-        cursor = page.nextCursor;
-      }
+      const pull = async (state: 'open' | 'done' | 'cancelled'): Promise<OrderCard[]> => {
+        const out: OrderCard[] = [];
+        let cursor: string | undefined;
+        for (let i = 0; i < 4; i++) {
+          const page = await ordersSvc.listOrders({ limit: 30, cursor, state });
+          out.push(...page.items);
+          if (!page.nextCursor) break;
+          cursor = page.nextCursor;
+        }
+        return out;
+      };
+      const [open, done, cancelled] = await Promise.all([pull('open'), pull('done'), pull('cancelled')]);
+      const seen = new Set<string>();
+      const cards = [...open, ...done, ...cancelled]
+        .sort((a, b) => ts(b.updatedAt) - ts(a.updatedAt))
+        .filter(c => (seen.has(c.reference) ? false : (seen.add(c.reference), true)));
+      if (generation !== this.orderLoadGen) return;
       // Instant skeleton rows (title/status) so the list renders before the details arrive.
-      this.s.setState(x => ({
-        orders: cards.map(c => {
+      // Orders opened while this fetch was in flight stay in the list; a finished snapshot drops the rest.
+      this.s.setState(x => {
+        const listed = cards.map(c => {
           const prev = x.orders.find(o => o.id === c.reference);
-          if (prev) return prev;
+          if (prev) return prev.serverStatus === c.status ? prev : { ...prev, serverStatus: c.status };
           const at = ts(c.updatedAt), sell = c.kind === 'sell';
           const o: Order = {
-            id: c.reference, kind: c.kind, idx: stageIndexOf(c.kind, c.step, c.status), created: at, items: sell ? [] : [{ pid: c.reference, qty: 0, name: c.title }],
+            id: c.reference, kind: c.kind, serverStatus: c.status, idx: stageIndexOf(c.kind, c.step, c.status), created: at, items: sell ? [] : [{ pid: c.reference, qty: 0, name: c.title }],
             log: [{ who: MB.WHO.mb, text: c.title, note: '', at }],
           };
           if (sell) o.sell = { mineral: '', name: c.title, qty: c.sell?.qty ?? 0, unit: c.sell?.unit || 'kg', grade: c.sell?.grade || '', form: '', details: '', photos: 0, docs: [], ref: 0 };
           if (c.status === 'cancelled') o.cancelled = { reason: 'Cancelled', note: '', at };
           if (c.status === 'rejected') o.rejected = 'Rejected';
           return o;
-        }),
-      }));
+        });
+        const ids = new Set(cards.map(c => c.reference));
+        const extras = x.orders.filter(o => !ids.has(o.id) && !known.has(o.id));
+        return { orders: [...extras, ...listed] };
+      });
+      if (generation !== this.orderLoadGen) return;
       const refs = cards.map(c => c.reference);
       for (let i = 0; i < refs.length; i += 4) await Promise.all(refs.slice(i, i + 4).map(r => this.loadOrder(r, true)));
-    } catch (e) { this.fail(e, { quiet: true }); } finally { this.s.setState({ ordersLoading: false }); }
+    } catch (e) { this.fail(e, { quiet: true }); } finally { if (generation === this.orderLoadGen) this.s.setState({ ordersLoading: false }); }
   }
 
   /** Fetch one order (+ documents / shipment) and merge it. */
@@ -1095,6 +1111,7 @@ export class Remote {
   pollChat() { if (Date.now() - this.lastChatPoll > 8000) this.bg(this.loadChat(this.st.oid)); }
 
   private lastOrderPoll = 0;
+  private orderLoadGen = 0;
   /** Refresh sell requests and the open order without a manual reload (BUG-015). */
   pollOrders() {
     if (!this.st.user || Date.now() - this.lastOrderPoll < 8000) return;

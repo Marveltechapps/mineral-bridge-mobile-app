@@ -3,6 +3,7 @@ import { View } from 'react-native';
 import { useStore } from '../../context/AppStore';
 import { Ic, RadGrad, T } from '../../components/mb/base';
 import { Btn, Card, IconTile, Row, Section } from '../../components/mb/kit';
+import { inOrderQueue } from '../../lib/mappers';
 import { BUYER_TYPES, SELLER_TYPES } from '../../lib/mb4';
 import { D } from '../../theme';
 import { SUPPORT_EMAIL, SUPPORT_PHONE } from '../support/supportVals';
@@ -91,7 +92,8 @@ export function ProfileScreen() {
         ['heart', 'Wishlist', s.wish.length ? s.wish.length + (s.wish.length === 1 ? ' saved lot' : ' saved lots') : 'Saved lots', () => store.go('wish')],
         ['gavel', 'Auctions', A.filter(a => a.status === 'live').length + ' live · ' + A.filter(a => mineOf(a) && a.status !== 'ended').length + ' with your bids', () => store.go('auctions', { atab: 'live' })],
         ['refund', 'Refunds', openRf ? openRf + ' in progress' : 'Request and track refunds', () => store.go('refunds')],
-        ['box', 'Orders & sell requests', s.orders.length + ' in your history', () => store.jump('orders')],
+        ['box', 'Orders & sell requests', s.orders.filter(x => inOrderQueue(x, store.view(x), 'active')).length + ' in progress', () => store.jump('orders', { oqueue: 'active' })],
+        ['check', 'Order history', s.orders.filter(x => inOrderQueue(x, store.view(x), 'history') && (x.serverStatus === 'completed' || x.serverStatus === 'received' || store.view(x).status === 'Completed')).length + ' completed', () => store.jump('orders', { oqueue: 'history' })],
         ['bell', 'Notifications', unread + ' unread', () => store.go('notifs')],
         ['msg', 'Notification channels', (['email', 'sms', 'whatsapp', 'push'] as const).filter(k => s.prefs[k]).length + ' of 4 on', () => store.go('prefs')],
       ]} />

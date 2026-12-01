@@ -260,7 +260,7 @@ export class MBStore {
       cart: { header: 1, canBack: 1, title: 'Cart', sub: s.cart.length ? s.cart.length + (s.cart.length === 1 ? ' lot' : ' lots') : '', cta: s.cart.length ? 'Proceed to checkout' : '' },
       checkout: { header: 1, canBack: 1, title: 'Checkout', cta: s.placing ? 'Placing order…' : 'Place order' },
       placed: { cta: 'Track order', cta2: 'Continue browsing', ownCta: 1 },
-      orders: { tabs: 'orders', header: 1, title: 'Orders' }, order: { header: 1, canBack: 1, title: s.oid, sub: ord ? (ord.kind === 'sell' ? 'Sell request' : 'Buy order') : '' },
+      orders: { tabs: 'orders', header: 1, title: s.oqueue === 'history' ? 'Order history' : 'Orders' }, order: { header: 1, canBack: 1, title: s.oid, sub: ord ? (ord.kind === 'sell' ? 'Sell request' : 'Buy order') : '' },
       quote: { header: 1, canBack: 1, title: 'Quotation', cta: 'Accept quotation', cta2: 'Decline quotation', cta2Fg: '#B42318' },
       contract: { header: 1, canBack: 1, title: 'E-contract', cta: 'Sign e-contract', ctaIcon: 'file' },
       payInsp: { header: 1, canBack: 1, title: 'Payment details', cta: 'Submit details' },

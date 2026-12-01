@@ -3,6 +3,7 @@ import { StyleSheet, TextInput, View } from 'react-native';
 import { useStore } from '../../context/AppStore';
 import { T } from '../../components/mb/base';
 import { Alert, Note, Press } from '../../components/mb/kit';
+import { formatOtpCountdown } from '../../lib/mappers';
 import { D } from '../../theme';
 
 const WHERE: Record<string, string> = { whatsapp: 'WhatsApp', sms: 'SMS', email: 'email' };
@@ -34,7 +35,7 @@ export function ContactOtpScreen() {
       <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 18 }}>
         <T s={13} w={700} c={D.MUT}>Didn’t get it? </T>
         <Press disabled={s.contactBusy || wait > 0} onPress={() => { void store.task(store.remote.resendContactChange()); }}>
-          <T s={13} w={800} c={wait > 0 ? D.MUT : D.G}>{wait > 0 ? 'Resend code in ' + wait + 's' : 'Resend code'}</T>
+          <T s={13} w={800} c={wait > 0 ? D.MUT : D.G} style={{ fontVariant: ['tabular-nums'] }}>{wait > 0 ? formatOtpCountdown(ch.resendAt - Date.now()) : 'Resend code'}</T>
         </Press>
       </View>
       <View style={{ alignSelf: 'stretch' }}>

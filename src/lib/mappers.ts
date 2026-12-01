@@ -417,11 +417,67 @@ const SELL_STEP_ALIAS: Record<string, string> = { ship: 'picked', delivered: 're
  */
 export function stageIndexOf(kind: 'buy' | 'sell', stepKey?: string | null, status?: string | null): number {
   const st = stages(kind);
-  if (status === 'completed') return st.length - 1;
+  if (status === 'completed' || status === 'received') return st.length - 1;
   if (!stepKey) return 0;
   const key = kind === 'sell' ? SELL_STEP_ALIAS[stepKey] ?? stepKey : stepKey;
   const i = st.findIndex(s => s.key === key);
   return i > 0 ? i - 1 : 0;
+}
+
+/** Customer resend countdown. The OTP itself stays valid for the backend policy window. */
+export const OTP_RESEND_MS = 30_000;
+
+/** Resend unlock time. A fresh code waits 30 seconds, or longer if the server cooldown is still running. A server time already in the past means resend is open. */
+export function otpResendAt(serverAt?: string | number | null, now = Date.now()): number {
+  const local = now + OTP_RESEND_MS;
+  const server = typeof serverAt === 'number' ? serverAt : serverAt ? Date.parse(String(serverAt)) : NaN;
+  if (!Number.isFinite(server)) return local;
+  if (server <= now) return server;
+  return Math.max(server, local);
+}
+
+/** `00:30` … `00:00` from a remaining duration. */
+export function formatOtpCountdown(msRemaining: number): string {
+  const total = Math.max(0, Math.ceil(msRemaining / 1000));
+  const m = Math.floor(total / 60);
+  const s = total % 60;
+  return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+}
+
+const COMPLETED_ORDER_STATUS = new Set(['completed', 'received']);
+
+/** Backend `completed` (and legacy `received`) — the only statuses that belong on order history as a finished trade. */
+export function isSuccessfullyCompletedOrder(
+  o: { serverStatus?: string | null },
+  viewStatus?: string | null,
+): boolean {
+  const st = String(o.serverStatus || '').toLowerCase();
+  if (COMPLETED_ORDER_STATUS.has(st)) return true;
+  return !st && viewStatus === 'Completed';
+}
+
+export type OrderListQueue = 'active' | 'history';
+
+/**
+ * Active orders are still in progress. History holds successfully completed orders and other closed
+ * records (cancelled, rejected, refund-settled) so they leave the active list without being dropped.
+ */
+export function inOrderQueue(
+  o: { serverStatus?: string | null; cancelled?: unknown; rejected?: unknown },
+  view: { done?: boolean; rej?: boolean; status?: string },
+  queue: OrderListQueue,
+): boolean {
+  const st = String(o.serverStatus || '').toLowerCase();
+  const completed = isSuccessfullyCompletedOrder(o, view.status);
+  const closed =
+    completed ||
+    st === 'cancelled' ||
+    st === 'rejected' ||
+    !!o.cancelled ||
+    !!o.rejected ||
+    !!view.rej ||
+    !!view.done;
+  return queue === 'history' ? closed : !closed;
 }
 
 /** Backend hold type -> UI hold key (see `HOLD` in the store). */
@@ -504,6 +560,7 @@ export function mapOrderDetail(d: OrderDetail): Order {
     sid: d.id,
     ver: d.version,
     step: d.workflow?.current.key,
+    serverStatus: d.status,
     kind,
     idx,
     created: ts(d.createdAt),

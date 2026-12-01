@@ -81,6 +81,22 @@ def releaseCleartext = (System.getenv("MB_RELEASE_CLEARTEXT") ?: "") == "true"
  */
 def jscFlavor = 'io.github.react-native-community:jsc-android:2026004.+'
 
+// Release signing credentials stay out of git. Load an untracked android/keystore.properties
+// and then environment variables (env wins). Gradle -P / ~/.gradle/gradle.properties still work.
+def keystorePropertiesFile = rootProject.file("keystore.properties")
+if (keystorePropertiesFile.exists()) {
+    def keystoreProperties = new Properties()
+    keystorePropertiesFile.withInputStream { keystoreProperties.load(it) }
+    keystoreProperties.each { k, v ->
+        def value = v == null ? "" : v.toString().trim()
+        if (value) project.ext.set(k.toString().trim(), value)
+    }
+}
+["MB_UPLOAD_STORE_FILE", "MB_UPLOAD_STORE_PASSWORD", "MB_UPLOAD_KEY_ALIAS", "MB_UPLOAD_KEY_PASSWORD"].each { name ->
+    def envVal = System.getenv(name)
+    if (envVal != null && envVal.trim()) project.ext.set(name, envVal.trim())
+}
+
 android {
     ndkVersion rootProject.ext.ndkVersion
     buildToolsVersion rootProject.ext.buildToolsVersion
@@ -103,8 +119,8 @@ android {
         }
         release {
             // Production upload keystore — never commit the .jks or passwords.
-            // Provide via ~/.gradle/gradle.properties or CI secrets:
-            //   MB_UPLOAD_STORE_FILE=/absolute/path/to/mineralbridge-upload.jks
+            // android/keystore.properties (untracked), environment variables, or ~/.gradle/gradle.properties:
+            //   MB_UPLOAD_STORE_FILE=C:/js/mineralbridge-final/mineral-bridge-release.jks
             //   MB_UPLOAD_STORE_PASSWORD=...
             //   MB_UPLOAD_KEY_ALIAS=...
             //   MB_UPLOAD_KEY_PASSWORD=...

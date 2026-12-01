@@ -134,6 +134,8 @@ export interface AppState {
   ordersLoading: boolean;
   oid: string;
   otab: 'buy' | 'sell' | 'auction';
+  /** Orders tab: in-progress list, or completed / closed order history. */
+  oqueue: 'active' | 'history';
   om: Record<string, OrderMeta>;
   notifs: Notif[];
   unread: number;
@@ -232,7 +234,7 @@ export function fresh(): AppState {
     kyc: { idType: 'National ID', front: false, back: false, selfie: false, address: false, biz: false, consent: false }, kycErr: '', kycDocId: 'front', kycDocErr: '', kycReq: [], kycUploading: false, kycBusy: false, returnTo: '',
     cat: '', mineral: '', pid: '', qty: '1', qtyErr: '', search: '', sellSearch: '', sort: 'featured', fform: 'All', labOnly: false,
     catalogueLoading: false, catalogueLoaded: false, catalogueErr: '', catVersion: 0, productsByMineral: {},
-    cart: [], cartVersion: 0, wish: [], orders: [], ordersLoading: false, oid: '', otab: 'buy', om: {}, notifs: [], unread: 0, summary: null, placing: false,
+    cart: [], cartVersion: 0, wish: [], orders: [], ordersLoading: false, oid: '', otab: 'buy', oqueue: 'active', om: {}, notifs: [], unread: 0, summary: null, placing: false,
     ship: { org: '', street: '', city: '', country: '', contact: '', mobile: '' }, shipErr: {},
     pf: { method: '', terms: '', billName: '', billAddr: '', instr: '', date: '', time: '', address: '', contact: '', mobile: '', avail: true, inspInstr: '', c1: false, c2: false }, pfErr: {},
     sc: { method: '', holder: '', bank: '', account: '', account2: '', code: '', date: '', time: '', address: '', pickup: '', logistics: '', other: '', c1: false }, scErr: {},

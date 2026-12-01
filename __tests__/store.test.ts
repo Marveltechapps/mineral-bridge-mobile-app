@@ -25,7 +25,7 @@ import type { AuctionDetail, Me, OrderDetail, Refund } from '../src/api';
 import { MBStore } from '../src/context/store';
 import { EMPTY_USER } from '../src/context/state';
 import * as MB from '../src/lib/mb4';
-import { mapAuctionDetail, mapPriceVariation } from '../src/lib/mappers';
+import { OTP_RESEND_MS, formatOtpCountdown, inOrderQueue, mapAuctionDetail, mapOrderDetail, mapPriceVariation, otpResendAt } from '../src/lib/mappers';
 import type { Product } from '../src/types/mineralBridge';
 import * as authSvc from '../src/services/auth.service';
 import * as auctionsSvc from '../src/services/auctions.service';
@@ -103,6 +103,39 @@ describe('initial state', () => {
     expect(s.state.notifs).toEqual([]);
     expect(s.state.auctions).toEqual([]);
     expect(s.state.screen).toBe('welcome');
+  });
+});
+
+describe('order history separation', () => {
+  it('shows completed orders only in history and keeps in-progress orders on the active list', () => {
+    const s = signedIn();
+    const active = mapOrderDetail(orderAt('quote', { status: 'active' }));
+    const done = mapOrderDetail(orderAt('done', { status: 'completed', reference: 'MB-ORD-26-20001' }));
+    const cancelled = mapOrderDetail(orderAt('quote', { status: 'cancelled', reference: 'MB-ORD-26-20002' }));
+    const bucket = (o: typeof active, q: 'active' | 'history') => inOrderQueue(o, s.view(o), q);
+    expect(done.serverStatus).toBe('completed');
+    expect(s.view(done).status).toBe('Completed');
+    expect(bucket(active, 'active')).toBe(true);
+    expect(bucket(active, 'history')).toBe(false);
+    expect(bucket(done, 'active')).toBe(false);
+    expect(bucket(done, 'history')).toBe(true);
+    expect(bucket(cancelled, 'active')).toBe(false);
+    expect(bucket(cancelled, 'history')).toBe(true);
+    expect(s.view(cancelled).status).toBe('Cancelled');
+  });
+});
+
+describe('otp resend countdown', () => {
+  it('displays 00:30 and keeps resend locked until the window ends', () => {
+    const now = 1_700_000_000_000;
+    expect(OTP_RESEND_MS).toBe(30_000);
+    expect(formatOtpCountdown(30_000)).toBe('00:30');
+    expect(formatOtpCountdown(29_000)).toBe('00:29');
+    expect(formatOtpCountdown(1)).toBe('00:01');
+    expect(formatOtpCountdown(0)).toBe('00:00');
+    expect(otpResendAt(new Date(now + 10_000).toISOString(), now)).toBe(now + 30_000);
+    expect(otpResendAt(now + 45_000, now)).toBe(now + 45_000);
+    expect(otpResendAt(now - 1_000, now)).toBe(now - 1_000);
   });
 });
 
@@ -336,6 +369,10 @@ describe('refunds', () => {
     mock(refundsSvc.createRefund).mockResolvedValue(dto);
     mock(refundsSvc.listRefunds).mockResolvedValue({ items: [dto], nextCursor: null });
     mock(ordersSvc.getOrder).mockResolvedValue(orderAt('assigned', { version: 2, hold: { type: 'refund', owner: 'platform' } }));
+    mock(ordersSvc.listOrders).mockImplementation(async (q?: { state?: string }) => ({
+      items: q?.state && q.state !== 'open' ? [] : [{ reference: o.id, kind: 'buy' as const, title: 'Gold', status: 'active', step: 'assigned', actionNeeded: false, updatedAt: ISO }],
+      nextCursor: null,
+    }));
     s.setState({ rf: { ...s.state.rf, holder: 'Adaeze Okafor', bank: 'Zenith Bank', account: '1234567890', account2: '1234567890', code: 'ZEIBNGLA', country: 'Nigeria' } });
     s.primary();
     await s.idle();

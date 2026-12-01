@@ -154,6 +154,8 @@ export interface Order {
   ver?: number;
   /** Current workflow step key from the API. */
   step?: string;
+  /** Backend order status (`pending_review`, `active`, `completed`, `rejected`, `cancelled`). */
+  serverStatus?: string;
   kind: OrderKind;
   idx: number;
   created: number;

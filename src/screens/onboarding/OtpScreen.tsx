@@ -4,7 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useStore } from '../../context/AppStore';
 import { Ic, RadGrad, T } from '../../components/mb/base';
 import { Btn, Press } from '../../components/mb/kit';
-import { otpEmailForDisplay } from '../../lib/mappers';
+import { formatOtpCountdown, otpEmailForDisplay } from '../../lib/mappers';
 import { D } from '../../theme';
 
 const TRUST: [string, string][] = [['flask', 'Inspected'], ['badge', 'Certified'], ['truck', 'Tracked']];
@@ -52,7 +52,7 @@ export function OtpScreen() {
         <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 18 }}>
           <T s={13} w={700} c={D.MUT}>Didn’t get it? </T>
           <Press disabled={s.authBusy || wait > 0} onPress={() => { void store.task(store.remote.resendOtp()); }}>
-            <T s={13} w={800} c={wait > 0 ? D.MUT : D.G}>{wait > 0 ? 'Resend code in ' + wait + 's' : 'Resend code'}</T>
+            <T s={13} w={800} c={wait > 0 ? D.MUT : D.G} style={{ fontVariant: ['tabular-nums'] }}>{wait > 0 ? formatOtpCountdown(s.resendAt - Date.now()) : 'Resend code'}</T>
           </Press>
         </View>
         {__DEV__ && s.devOtp ? (
