@@ -1,10 +1,12 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { Animated, Easing, Image, Pressable, StyleSheet, View } from 'react-native';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { ActivityIndicator, Animated, Easing, Image, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useStore } from '../../context/AppStore';
 import { FadeIn, Grad, Rise, T } from '../../components/mb/base';
-import { IMG, MineralArt } from '../../components/mb/art';
+import { IMG } from '../../components/mb/art';
 import { Btn, Press } from '../../components/mb/kit';
+import { onboardTiles, type OnboardTile } from '../../lib/onboardImages';
+import { PRODUCTS } from '../../lib/mb4';
 import { CAT_TINT, D } from '../../theme';
 import type { ScreenProps } from '../types';
 
@@ -13,7 +15,6 @@ const ONBOARD = [
   { t1: 'Verified minerals,', t2: 'from mine to delivery.', sub: 'Every buyer and seller is verified before trading. Inspected · certified · tracked.', type: 'grid' },
   { t1: 'Buy, sell or both', t2: 'from one account.', sub: 'Choose Both to buy and sell from one account. Pick one buyer type and one seller type.', type: 'img', img: 'bars', tag: 'INSPECTED · CERTIFIED · TRACKED' },
 ] as const;
-const TILES: [string, string, string][] = [['gold', 'Bars', 'precious'], ['copper', 'Cathode', 'base'], ['lithium', 'Ore', 'critical'], ['emeralds', 'Rough', 'gems'], ['quartz', 'Lump', 'industrial'], ['cobalt', 'Hydroxide', 'critical']];
 
 function Dot({ on, onPress, i }: { on: boolean; onPress: () => void; i: number }) {
   const v = useRef(new Animated.Value(on ? 1 : 0)).current;
@@ -25,11 +26,23 @@ function Dot({ on, onPress, i }: { on: boolean; onPress: () => void; i: number }
   );
 }
 
-function Tile({ t, i }: { t: [string, string, string]; i: number }) {
-  const gold = t[0] === 'gold';
+function SheetPhoto({ uri }: { uri: string }) {
+  const [failed, setFailed] = useState(false);
+  const [loaded, setLoaded] = useState(false);
+  useEffect(() => { setFailed(false); setLoaded(false); }, [uri]);
+  if (!uri || failed) return null;
   return (
-    <Rise dur={500} delay={i * 60} style={{ width: 104, height: 104, borderRadius: 22, backgroundColor: gold ? D.white : CAT_TINT[t[2]], alignItems: 'center', justifyContent: 'center', boxShadow: '0 10px 20px -16px rgba(14,26,51,.5)' }}>
-      {gold ? <Image source={IMG.bars} resizeMode="contain" style={{ width: '78%', height: '78%', borderRadius: 12 }} /> : <View style={{ width: '78%', height: '78%' }}><MineralArt mineral={t[0]} form={t[1]} /></View>}
+    <View style={st.photo}>
+      {loaded ? null : <ActivityIndicator color={D.MUT} />}
+      <Image source={{ uri }} resizeMode="contain" onLoad={() => setLoaded(true)} onError={() => setFailed(true)} style={st.photoImg} />
+    </View>
+  );
+}
+
+function Tile({ tile, i }: { tile: OnboardTile; i: number }) {
+  return (
+    <Rise dur={500} delay={i * 60} style={{ width: 104, height: 104, borderRadius: 22, backgroundColor: tile.light ? D.white : CAT_TINT[tile.tint], alignItems: 'center', justifyContent: 'center', overflow: 'hidden', boxShadow: '0 10px 20px -16px rgba(14,26,51,.5)' }}>
+      <SheetPhoto uri={tile.url} />
     </Rise>
   );
 }
@@ -39,6 +52,8 @@ export function WelcomeScreen({ onOpenStarter }: ScreenProps) {
   const store = useStore();
   const insets = useSafeAreaInsets();
   const [i, setI] = useState(0);
+  useEffect(() => { void store.task(store.remote.loadCatalogue()); }, [store]);
+  const tiles = useMemo(() => onboardTiles(PRODUCTS), [store.state.catVersion]);
   const d = ONBOARD[i], last = i === ONBOARD.length - 1;
   const toAuth = () => { store.setState(x => ({ auth: { ...x.auth, mode: 'signup' }, authErr: '' })); store.jump('auth'); };
   const next = () => (last ? toAuth() : setI(i + 1));
@@ -60,7 +75,7 @@ export function WelcomeScreen({ onOpenStarter }: ScreenProps) {
             {d.type === 'grid' ? (
               <View style={{ flex: 1, backgroundColor: D.chip, padding: 18, justifyContent: 'center' }}>
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: 12 }}>
-                  {TILES.map((t, k) => <View key={k} style={{ width: '50%', alignItems: 'center' }}><Tile t={t} i={k} /></View>)}
+                  {tiles.map((tile, k) => <View key={tile.label} style={{ width: '50%', alignItems: 'center' }} accessibilityLabel={tile.label}><Tile tile={tile} i={k} /></View>)}
                 </View>
               </View>
             ) : (
@@ -83,4 +98,6 @@ export function WelcomeScreen({ onOpenStarter }: ScreenProps) {
 const st = StyleSheet.create({
   media: { position: 'absolute', top: 0, left: 0, right: 0, borderTopLeftRadius: 28, borderTopRightRadius: 28, overflow: 'hidden' },
   tag: { position: 'absolute', left: 16, bottom: 16, backgroundColor: 'rgba(255,255,255,.18)', borderWidth: 1, borderColor: 'rgba(255,255,255,.35)', paddingVertical: 6, paddingHorizontal: 11, borderRadius: 999 },
+  photo: { width: '78%', height: '78%', alignItems: 'center', justifyContent: 'center' },
+  photoImg: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 },
 });
