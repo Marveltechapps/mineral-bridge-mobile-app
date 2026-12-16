@@ -26,7 +26,7 @@ export function ReceiptScreen() {
       <Section t="Condition" />
       <Chips list={['Good', 'Minor damage', 'Damaged']} value={rc.cond} onPick={c => setRc({ cond: c })} />
       <Section t="Photos" />
-      <UploadPicker bucket="receipt" purpose="delivery_photo" title="Add delivery photo" max={6} />
+      <UploadPicker bucket="receipt" purpose="delivery_photo" title="Add delivery photo" max={6} preview />
       <View style={{ marginTop: 14, paddingVertical: 11, paddingHorizontal: 14, borderRadius: 13, backgroundColor: D.amberBg }}>
         <T s={12.5} w={600} c={D.amberInk} lh={1.45}><T s={12.5} w={700} c={D.amberInk}>Something wrong? </T>Raise a discrepancy if the quantity or condition does not match. Mineral Bridge will either send the missing quantity or refund the difference.</T>
       </View>

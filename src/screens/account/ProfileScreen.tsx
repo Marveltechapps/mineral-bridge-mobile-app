@@ -39,7 +39,7 @@ export function MenuGroup({ title, rows }: { title: string; rows: MenuRow[] }) {
 export function ProfileScreen() {
   const store = useStore(), s = store.state, u = s.user;
   const help: MenuRow = ['help', 'Help & support', SUPPORT_EMAIL + ' · ' + SUPPORT_PHONE, () => store.go('help')];
-  const toAuth = (mode: 'signup' | 'signin') => { store.setState(x => ({ auth: { ...x.auth, mode }, authErr: '' })); store.go('auth'); };
+  const toAuth = (mode: 'signup' | 'signin') => { store.setState(x => ({ auth: { ...x.auth, mode }, authErr: '', returnTo: '' })); store.go('auth'); };
   if (!u) {
     return (
       <View style={{ padding: 16 }}>

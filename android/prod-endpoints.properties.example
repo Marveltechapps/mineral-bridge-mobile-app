@@ -2,8 +2,8 @@
 # before `./gradlew assembleRelease`. The release build fails when these are empty.
 #
 # Store release (required):
-# MB_PROD_API_BASE_URL=https://<deployed-api-host>/v2
-# MB_PROD_WS_BASE_URL=wss://<deployed-api-host>
+# MB_PROD_API_BASE_URL=https://api.mineralbridge.com/v2
+# MB_PROD_WS_BASE_URL=wss://api.mineralbridge.com
 #
 # Isolated emulator check only. Do not ship this combination.
 # MB_RELEASE_CLEARTEXT=true

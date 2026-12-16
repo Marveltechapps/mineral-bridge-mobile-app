@@ -34,14 +34,14 @@ function SheetPhoto({ uri }: { uri: string }) {
   return (
     <View style={st.photo}>
       {loaded ? null : <ActivityIndicator color={D.MUT} />}
-      <Image source={{ uri }} resizeMode="contain" onLoad={() => setLoaded(true)} onError={() => setFailed(true)} style={st.photoImg} />
+      <Image source={{ uri }} resizeMode="cover" onLoad={() => setLoaded(true)} onError={() => setFailed(true)} style={st.photoImg} />
     </View>
   );
 }
 
 function Tile({ tile, i }: { tile: OnboardTile; i: number }) {
   return (
-    <Rise dur={500} delay={i * 60} style={{ width: 104, height: 104, borderRadius: 22, backgroundColor: tile.light ? D.white : CAT_TINT[tile.tint], alignItems: 'center', justifyContent: 'center', overflow: 'hidden', boxShadow: '0 10px 20px -16px rgba(14,26,51,.5)' }}>
+    <Rise dur={500} delay={i * 60} style={{ width: 116, height: 116, borderRadius: 22, backgroundColor: tile.light ? D.white : CAT_TINT[tile.tint], alignItems: 'center', justifyContent: 'center', overflow: 'hidden', boxShadow: '0 10px 20px -16px rgba(14,26,51,.5)' }}>
       <SheetPhoto uri={tile.url} />
     </Rise>
   );
@@ -55,7 +55,7 @@ export function WelcomeScreen({ onOpenStarter }: ScreenProps) {
   useEffect(() => { void store.task(store.remote.loadCatalogue()); }, [store]);
   const tiles = useMemo(() => onboardTiles(PRODUCTS), [store.state.catVersion]);
   const d = ONBOARD[i], last = i === ONBOARD.length - 1;
-  const toAuth = () => { store.setState(x => ({ auth: { ...x.auth, mode: 'signup' }, authErr: '' })); store.jump('auth'); };
+  const toAuth = () => { store.setState(x => ({ auth: { ...x.auth, mode: 'signup' }, authErr: '', returnTo: '' })); store.jump('auth'); };
   const next = () => (last ? toAuth() : setI(i + 1));
   return (
     <View style={{ flexGrow: 1, backgroundColor: D.white, overflow: 'hidden' }}>
@@ -98,6 +98,6 @@ export function WelcomeScreen({ onOpenStarter }: ScreenProps) {
 const st = StyleSheet.create({
   media: { position: 'absolute', top: 0, left: 0, right: 0, borderTopLeftRadius: 28, borderTopRightRadius: 28, overflow: 'hidden' },
   tag: { position: 'absolute', left: 16, bottom: 16, backgroundColor: 'rgba(255,255,255,.18)', borderWidth: 1, borderColor: 'rgba(255,255,255,.35)', paddingVertical: 6, paddingHorizontal: 11, borderRadius: 999 },
-  photo: { width: '78%', height: '78%', alignItems: 'center', justifyContent: 'center' },
+  photo: { width: '92%', height: '92%', alignItems: 'center', justifyContent: 'center' },
   photoImg: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 },
 });

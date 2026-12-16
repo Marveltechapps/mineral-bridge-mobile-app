@@ -130,6 +130,9 @@ export interface SellInfo {
   form: string;
   details: string;
   photos: number;
+  photoFileIds?: string[];
+  /** Resolved from `photoFileIds[0]` for list/summary thumbnails. */
+  photoUrl?: string;
   docs: string[];
   ref: number;
 }
@@ -205,6 +208,8 @@ export interface User {
   kycReason?: string;
   kycFlags?: Partial<Record<KycDocId, [string, number]>>;
   via?: string;
+  /** Local or signed URL for profile photo preview (avatar uploads). */
+  avatarUri?: string;
 }
 
 export interface KycFile {

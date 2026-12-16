@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { View } from 'react-native';
+import { Image, View } from 'react-native';
+import { launchImageLibrary } from 'react-native-image-picker';
 import type { KeyboardTypeOptions } from 'react-native';
 import { useStore } from '../../context/AppStore';
 import type { AppState } from '../../context/state';
@@ -15,8 +16,16 @@ const EMPTY = { name: '', business: '', email: '', phone: '', country: '' };
 
 /** Edit profile (`scr_editProfile`). Mobile and email are verified contacts: "Change" sends a code to the new value. */
 export function EditProfileScreen() {
-  const store = useStore(), s = store.state, ed = s.edit || EMPTY, ee = s.editErr || {};
+  const store = useStore(), s = store.state, u = s.user, ed = s.edit || EMPTY, ee = s.editErr || {};
   const [changing, setChanging] = useState<'' | 'phone' | 'email'>('');
+  const pickAvatar = () => {
+    launchImageLibrary({ mediaType: 'photo', selectionLimit: 1, maxWidth: 1200, maxHeight: 1200, quality: 0.85 })
+      .then(res => {
+        const a = res.assets && res.assets[0];
+        if (a?.uri) void store.task(store.remote.uploadAvatar(a.uri, a.type));
+      })
+      .catch(() => store.flash('Could not open your photo library'));
+  };
   const [next, setNext] = useState('');
   const [channel, setChannel] = useState<OtpChannel>('whatsapp');
   const begin = (k: 'phone' | 'email') => { setChanging(k); setNext(''); setChannel(k === 'email' ? 'email' : 'whatsapp'); store.setState({ editErr: {} }); };
@@ -24,7 +33,10 @@ export function EditProfileScreen() {
   return (
     <View style={{ paddingTop: 14, paddingHorizontal: 18 }}>
       <View style={{ alignItems: 'center', marginTop: 4, marginBottom: 6 }}>
-        <View style={{ width: 78, height: 78, borderRadius: 39, backgroundColor: D.G, alignItems: 'center', justifyContent: 'center' }}><T s={26} w={800} c={D.GOLD}>{(String(ed.name || 'M').trim()[0] || 'M').toUpperCase()}</T></View>
+        <Press label="Change profile photo" disabled={s.uploading} onPress={pickAvatar} style={{ width: 78, height: 78, borderRadius: 39, backgroundColor: D.G, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+          {u?.avatarUri ? <Image source={{ uri: u.avatarUri }} style={{ width: 78, height: 78 }} resizeMode="cover" accessibilityLabel="Profile photo" /> : <T s={26} w={800} c={D.GOLD}>{(String(ed.name || 'M').trim()[0] || 'M').toUpperCase()}</T>}
+        </Press>
+        <Press label="Upload profile photo" disabled={s.uploading} onPress={pickAvatar} style={{ marginTop: 8 }}><T s={12.5} w={800} c={D.GD}>{s.uploading ? 'Uploading…' : 'Change photo'}</T></Press>
       </View>
       {FIELDS.map(([k, l, kb]) => {
         if (k !== 'phone' && k !== 'email') {

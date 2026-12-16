@@ -60,7 +60,8 @@ const RELEASE_CLEARTEXT = MB_RELEASE_CLEARTEXT === 'true';
 
 const IS_PROD = !__DEV__;
 
-const PLACEHOLDER_HOSTS = ['api.mineralbridge.com', 'example.com', 'localhost', '10.0.2.2', '127.0.0.1'];
+// api.mineralbridge.com is the live production API (verified Dec 2026), so it is not a placeholder.
+const PLACEHOLDER_HOSTS = ['example.com', 'localhost', '10.0.2.2', '127.0.0.1'];
 
 function hostOf(url: string): string {
   const m = /^[a-z][a-z0-9+.-]*:\/\/([^/?#]+)/i.exec(url);

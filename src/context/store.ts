@@ -15,7 +15,7 @@ import { readWish, wishIds, writeWish } from '../lib/wish';
 import type { OtpChannel, ProductDocumentType } from '../api/types';
 
 export const ACTION: Record<string, string> = { quote: 'Review quotation', contract: 'Review and sign e-contract', payInsp: 'Submit payment details', sellConfirm: 'Submit seller confirmation form', report: 'Review inspection reports', pay: 'Make payment', receipt: 'Confirm receipt', priceVar: 'Review price update' };
-export const HOLD: Record<string, string> = { refund: 'Refund requested · order paused while Mineral Bridge reviews it', quoteDeclined: 'Quotation declined · waiting for a revised quotation', clarify: 'Clarification requested · waiting on Mineral Bridge', discrepancy: 'Discrepancy raised · order kept open', changes: 'Changes requested · please update your details' };
+export const HOLD: Record<string, string> = { refund: 'Refund requested · order paused while Mineral Bridge reviews it', quoteDeclined: 'Quotation declined · waiting for a revised quotation', quoteExpired: 'Quotation expired · waiting for a revised quotation', clarify: 'Clarification requested · waiting on Mineral Bridge', discrepancy: 'Discrepancy raised · order kept open', changes: 'Changes requested · please update your details' };
 export const UF: Record<string, number> = { g: 1, kg: 1000, t: 1e6 };
 export const REFUND_REASONS = ['Delivery delayed', 'Quantity or quality issue', 'Damaged in transit', 'Paid twice', 'No longer needed', 'Other'];
 export const RF_STEPS: [string, string][] = [['requested', 'Refund requested'], ['review', 'Under review'], ['approved', 'Approved'], ['processing', 'Processing'], ['refunded', 'Refunded']];
@@ -151,7 +151,13 @@ export class MBStore {
     this.setState(x => Object.assign({ stack: [], screen: s, sortOpen: false }, extra || {}, { scrollSeq: x.scrollSeq + 1 }));
   }
   back() {
-    this.setState(x => { const st = [...x.stack]; const p = st.pop(); return p ? { stack: st, screen: p } : { screen: x.user ? 'home' : 'welcome' }; });
+    this.setState(x => {
+      const st = [...x.stack], p = st.pop();
+      const leavingAuth = x.screen === 'auth' || x.screen === 'otp';
+      const next = p || (x.user ? 'home' : 'welcome');
+      const clearReturn = leavingAuth && !p && next === 'welcome';
+      return p ? { stack: st, screen: p, ...(clearReturn ? { returnTo: '' } : {}) } : { screen: next, ...(clearReturn ? { returnTo: '' } : {}) };
+    });
     this.top();
   }
   top() { this.setState(x => ({ scrollSeq: x.scrollSeq + 1 })); }
@@ -196,7 +202,7 @@ export class MBStore {
     }
     if (o.hold && o.hold !== 'changes') {
       const q = o.quote;
-      const R = ({ quoteDeclined: ['Revised quotation issued', 'Revised total ' + MB.money((q ? q.total : 0) * 0.985), q ? { quote: Object.assign({}, q, { total: Math.round(q.total * 0.985), issued: now, rev: (q.rev || 1) + 1 }) } : {}], clarify: ['Clarification provided', 'SGS confirmed the sampling method and re-issued the certificate.', {}], discrepancy: ['Discrepancy resolved', 'Mineral Bridge checked the delivery and shipped the missing quantity. Confirm receipt again when it arrives.', {}] } as Record<string, [string, string, Partial<Order>]>)[o.hold];
+      const R = ({ quoteDeclined: ['Revised quotation issued', 'Revised total ' + MB.money((q ? q.total : 0) * 0.985), q ? { quote: Object.assign({}, q, { total: Math.round(q.total * 0.985), issued: now, rev: (q.rev || 1) + 1 }) } : {}], quoteExpired: ['Revised quotation issued', 'Revised total ' + MB.money((q ? q.total : 0) * 0.985), q ? { quote: Object.assign({}, q, { total: Math.round(q.total * 0.985), issued: now, rev: (q.rev || 1) + 1, valid: now + 7 * 864e5 }) } : {}], clarify: ['Clarification provided', 'SGS confirmed the sampling method and re-issued the certificate.', {}], discrepancy: ['Discrepancy resolved', 'Mineral Bridge checked the delivery and shipped the missing quantity. Confirm receipt again when it arrives.', {}] } as Record<string, [string, string, Partial<Order>]>)[o.hold];
       if (!R) return;
       this.patchOrder(o.id, c => this.log(c, MB.WHO.mb, R[0], R[1], Object.assign({ hold: '' }, R[2])));
       this.notify(o, R[0], R[1]); return;
@@ -219,7 +225,7 @@ export class MBStore {
     const cx = !!o.cancelled, done = !next || refunded || cx, rej = !!o.rejected || cx;
     const needVar = !!pendingVariation(o) && !rej && !done;
     const nextScreen = next ? next.screen : '';
-    const holdBlocks = !!o.hold && o.hold !== 'changes' && !(o.hold === 'quoteDeclined' && nextScreen && nextScreen !== 'quote');
+    const holdBlocks = !!o.hold && o.hold !== 'changes' && !((o.hold === 'quoteDeclined' || o.hold === 'quoteExpired') && nextScreen && nextScreen !== 'quote');
     const you = needVar || (!!next && next.actor === 'you' && !rej && !holdBlocks);
     const holdText = o.hold ? (o.holdNote ? HOLD[o.hold].split(' · ')[0] + ' · ' + o.holdNote : HOLD[o.hold] || 'On hold') : '';
     const status = rej ? (cx ? 'Cancelled' : 'Rejected') : refunded ? 'Refunded' : done ? 'Completed' : needVar ? 'Action needed' : o.hold ? (HOLD[o.hold] || 'On hold').split(' · ')[0] : you ? 'Action needed' : 'Waiting on ' + ACTOR[next.actor];
@@ -426,8 +432,10 @@ export class MBStore {
       },
       receipt: () => {
         if (!this.stepOpen()) return;
-        if (s.rc.note.trim().length < 5) return this.setState({ rcErr: 'Describe the discrepancy in the note' });
         if (!(parseFloat(s.rc.qty) > 0)) return this.setState({ rcErr: 'Enter the quantity you received' });
+        if (s.rc.note.trim().length < 5) return this.setState({ rcErr: 'Describe the discrepancy in the note' });
+        if (s.uploads.receipt.length < 1) return this.setState({ rcErr: 'Add at least one photo of the delivery' });
+        this.setState({ rcErr: '' });
         bg(this.remote.disputeReceipt());
       },
       sellForm: () => { this.setState({ hasDraft: true }); this.flash('Draft saved'); },
@@ -826,10 +834,21 @@ export class MBStore {
     if (sp && sp.num && !this.state.docs[sp.num]) { void this.task(this.remote.loadDoc(sp.num).then(() => { if (this.state.docs[sp.num as string]) this.downloadDoc(sp); })); return; }
     const d = this.docData(sp);
     if (!d.no) return this.flash('This document is not available yet');
-    const file = this.docFile(d);
-    Share.share({ title: file, message: this.docText(d) })
-      .then(r => { if (r.action !== Share.dismissedAction) this.flash('Downloaded ' + file); })
-      .catch(() => this.flash('Download failed. Try again.'));
+    const file = this.docFile(d).replace(/\.html$/i, '.pdf');
+    const textFallback = () => {
+      const alt = this.docFile(d);
+      Share.share({ title: alt, message: this.docText(d) })
+        .then(r => { if (r.action !== Share.dismissedAction) this.flash('Shared ' + alt); })
+        .catch(() => this.flash('Download failed. Try again.'));
+    };
+    if (sp && sp.num) {
+      void this.task(this.remote.shareIssuedDocumentPdf(sp.num, file).then(ok => {
+        if (ok) this.flash('Downloaded ' + file);
+        else textFallback();
+      }));
+      return;
+    }
+    textFallback();
   }
 
   /** DEVELOPMENT ONLY: wipe in-memory state. Does not touch the server session. */

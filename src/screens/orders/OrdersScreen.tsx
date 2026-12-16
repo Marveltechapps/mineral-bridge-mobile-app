@@ -14,7 +14,7 @@ type Item = { id: string; im: Im; status: string; pillBg: string; pillFg: string
 /** Orders tab (`scr_orders`): Buying / Selling (and auction orders) with progress. */
 export function OrdersScreen() {
   const store = useStore(), s = store.state, u = s.user;
-  if (!u) return <Empty icon="box" title="Sign in to see your orders" msg="Orders and sell requests appear here with full tracking." cta="Sign in" onCta={() => { store.setState(x => ({ auth: { ...x.auth, mode: 'signin' } })); store.go('auth'); }} />;
+  if (!u) return <Empty icon="box" title="Sign in to see your orders" msg="Orders and sell requests appear here with full tracking." cta="Sign in" onCta={() => { store.setState(x => ({ auth: { ...x.auth, mode: 'signin' }, returnTo: '' })); store.go('auth'); }} />;
   const queue = s.oqueue === 'history' ? 'history' : 'active';
   const history = queue === 'history';
   const linked = (a: { orderId?: string }) => (a.orderId ? s.orders.find(x => x.id === a.orderId) : undefined);

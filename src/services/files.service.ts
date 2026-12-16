@@ -6,8 +6,10 @@ const MIME_BY_EXT: Record<string, string> = {
   jpeg: 'image/jpeg',
   png: 'image/png',
   webp: 'image/webp',
-  heic: 'image/heic',
-  heif: 'image/heif',
+  // Server accepts jpeg/png/webp only; picker quality usually re-encodes HEIC to JPEG bytes.
+  heic: 'image/jpeg',
+  heif: 'image/jpeg',
+  jfif: 'image/jpeg',
   pdf: 'application/pdf',
   doc: 'application/msword',
   docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',

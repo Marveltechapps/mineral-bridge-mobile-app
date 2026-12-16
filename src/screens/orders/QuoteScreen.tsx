@@ -38,7 +38,7 @@ export function QuoteScreen() {
           <T s={26} w={800} c={D.GOLD}>{amount}</T>
         </View>
         <T s={12} w={600} c={D.navyMute} lh={1.45} style={{ marginTop: 10 }}>{(est ? 'Indicative total from list prices. The binding price, fees and transport are on the quotation document. ' : '') + (o.kind === 'sell' ? 'Price for the full quantity, subject to third-party inspection. Payment is released after the inspection is approved.' : 'Final payment terms are set in the e-contract.')}</T>
-        {!est && q ? <T s={11} w={600} c={D.navyFaint} style={{ marginTop: 8 }}>{'Issued ' + MB.fmt(q.issued) + ' · valid until ' + MB.fmt(q.valid)}</T> : null}
+        {!est && q ? <T s={11} w={600} c={(o.hold === 'quoteExpired' || (q.valid > 0 && q.valid <= Date.now())) ? D.DANGER : D.navyFaint} style={{ marginTop: 8 }}>{'Issued ' + MB.fmt(q.issued) + ' · valid until ' + MB.fmt(q.valid) + ((o.hold === 'quoteExpired' || (q.valid > 0 && q.valid <= Date.now())) ? ' · expired' : '')}</T> : null}
         {qdoc ? <Press onPress={() => store.openDoc({ t: 'quotation', num: qdoc.number, oid: o.id })} style={{ marginTop: 10 }}><T s={12.5} w={800} c={D.GOLD}>{'View quotation document ' + qdoc.number}</T></Press> : null}
       </NavyCard>
       <T s={13} w={700} c={D.MUT} style={{ marginTop: 16, marginHorizontal: 2, marginBottom: 10 }}>Questions about the price? Talk to the trading desk first.</T>

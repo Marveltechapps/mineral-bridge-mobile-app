@@ -36,7 +36,8 @@ const api = read('MB_PROD_API_BASE_URL');
 const ws = read('MB_PROD_WS_BASE_URL');
 const cleartext = read('MB_RELEASE_CLEARTEXT') === 'true';
 
-const PLACEHOLDERS = ['api.mineralbridge.com', 'example.com', 'localhost', '10.0.2.2', '127.0.0.1'];
+// api.mineralbridge.com is the live production API, so it is not treated as a placeholder.
+const PLACEHOLDERS = ['example.com', 'localhost', '10.0.2.2', '127.0.0.1'];
 
 function hostOf(url) {
   const m = /^[a-z][a-z0-9+.-]*:\/\/([^/?#]+)/i.exec(url);

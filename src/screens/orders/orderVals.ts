@@ -88,8 +88,10 @@ export const signedInUser = (store: MBStore) => store.state.user || EMPTY_USER;
 /** Image of an order (first line's lot, or a lot of the mineral being sold). */
 export function orderIm(o: Order): Im {
   if (o.kind === 'sell' && o.sell) {
-    const lot = MB.PRODUCTS.find(p => p.mineral === o.sell!.mineral && /^https?:\/\//i.test(p.img || ''));
-    return prodIm({ mineral: o.sell.mineral, form: lot?.form || '', img: lot?.img || MB.mineralImageUrl(o.sell.mineral) });
+    const s = o.sell;
+    if (s.photoUrl) return prodIm({ mineral: s.mineral, form: s.form, img: s.photoUrl });
+    const lot = MB.PRODUCTS.find(p => p.mineral === s.mineral && /^https?:\/\//i.test(p.img || ''));
+    return prodIm({ mineral: s.mineral, form: lot?.form || s.form || '', img: lot?.img || MB.mineralImageUrl(s.mineral) });
   }
   const line = MB.product(o.items[0] && o.items[0].pid);
   return prodIm(line || { mineral: '', form: '', img: '' });

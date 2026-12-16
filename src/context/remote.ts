@@ -308,7 +308,8 @@ export class Remote {
       this.s.setState(y => ({ user: mapMeToUser(res.me, y.user), prefs: res.me.notificationPreferences ?? y.prefs, otpErr: '', otp: '', challengeId: '' }));
       this.afterSignIn();
       this.s.flash('Signed in');
-      this.s.resume(this.st.returnTo);
+      const ret = this.st.returnTo;
+      this.s.resume(ret || '');
     }, { flag: 'authBusy', onFail: e => this.s.setState({ otpErr: apiMessage(e) }) });
   }
 
@@ -351,6 +352,15 @@ export class Remote {
     const prev = this.st.prefs, next = { ...prev, [k]: !prev[k] };
     this.s.setState({ prefs: next });
     try { this.s.setState({ prefs: await meSvc.patchPrefs({ [k]: next[k] }) }); } catch (e) { this.s.setState({ prefs: prev }); this.fail(e); }
+  }
+
+  async uploadAvatar(uri: string, mime?: string) {
+    await this.run('avatar', async () => {
+      const up = await filesSvc.uploadFile(uri, 'avatar', mime);
+      const url = await filesSvc.getFileUrl(up.fileId);
+      this.s.setState(x => ({ user: x.user ? { ...x.user, avatarUri: url.url } : x.user }));
+      this.s.flash('Profile photo saved on this device');
+    }, { flag: 'uploading', onFail: e => this.s.flash(apiMessage(e)) });
   }
 
   async saveProfile(f: { name: string; business: string; email: string; phone: string; country: string }) {
@@ -530,7 +540,7 @@ export class Remote {
         if (!keep && !isPdf) lazy.push([id, d.fileId]);
       });
       this.s.setState(x => ({ kyc, kycReq: k.requiredKinds ?? [], user: x.user ? mapKycToUser(x.user, k) : x.user }));
-      lazy.forEach(([id, fileId]) => void filesSvc.getFileUrl(fileId).then(r => this.s.setState(x => { const f = x.kyc[id]; return f && f.fileId === fileId ? { kyc: { ...x.kyc, [id]: { ...f, src: r.url } } } : null; })).catch(() => {}));
+      lazy.forEach(([id, fileId]) => void filesSvc.getFileUrl(fileId).then(r => this.s.setState(x => { const f = x.kyc[id]; return f && f.fileId === fileId ? { kyc: { ...x.kyc, [id]: { ...f, src: r.url } } } : null; })).catch(e => { this.fail(e, { quiet: true }); }));
     } catch (e) { this.fail(e, { quiet: true }); }
   }
 
@@ -553,8 +563,8 @@ export class Remote {
     await this.run('kyc:' + id, async () => {
       const up = await filesSvc.uploadFile(file.uri, 'kyc', file.type, { fileName: rec.name });
       await kycSvc.putDocument(kind, up.fileId);
-      this.s.setState(x => ({ kycDocErr: '', kyc: { ...x.kyc, [id]: { ...rec, fileId: up.fileId } } }));
-    }, { flag: 'kycUploading', onFail: e => this.s.setState(x => ({ kyc: { ...x.kyc, [id]: false }, kycDocErr: apiMessage(e) })) });
+      this.s.setState(x => ({ kycDocErr: '', kyc: { ...x.kyc, [id]: { ...rec, fileId: up.fileId, src: rec.src || file.uri } } }));
+    }, { flag: 'kycUploading', onFail: e => this.s.setState(x => ({ kycDocErr: apiMessage(e), kyc: { ...x.kyc, [id]: rec.src ? { ...rec } : false } })) });
   }
 
   async removeKycDoc(id: KycDocId) {
@@ -604,7 +614,8 @@ export class Remote {
 
   async loadCatalogue(force = false) {
     if (this.catalogueFlight) return;
-    if (!force && this.st.catalogueLoaded && Date.now() - this.catalogueAt < 20_000) return;
+    // Match WebApp: keep a loaded catalogue until an explicit force refresh.
+    if (!force && this.st.catalogueLoaded) return;
     this.catalogueFlight = true;
     this.s.setState({ catalogueLoading: true, catalogueErr: '' });
     try {
@@ -731,9 +742,55 @@ export class Remote {
     if (!mapped.hold) merged.hold = '';
     if (prev && prev.disc && prev.disc.qty && mapped.hold === 'discrepancy') merged.disc = prev.disc;
     if (mapped.hold !== 'discrepancy') merged.disc = null;
+    if (prev?.sell?.photoUrl && merged.sell && prev.sell.photoFileIds?.[0] === merged.sell.photoFileIds?.[0]) {
+      merged.sell = { ...merged.sell, photoUrl: prev.sell.photoUrl };
+    }
     this.attachRefunds(merged);
     this.s.setState(x => ({ orders: x.orders.some(o => o.id === merged.id) ? x.orders.map(o => (o.id === merged.id ? merged : o)) : [merged, ...x.orders] }));
+    this.resolveSellPhoto(merged);
     return merged;
+  }
+
+  private fileUrlCache = new Map<string, { url: string; exp: number }>();
+  private fileUrlInflight = new Set<string>();
+
+  private cachedFileUrl(fileId: string): string | null {
+    const hit = this.fileUrlCache.get(fileId);
+    if (!hit) return null;
+    if (hit.exp <= Date.now() + 30_000) {
+      this.fileUrlCache.delete(fileId);
+      return null;
+    }
+    return hit.url;
+  }
+
+  private rememberFileUrl(fileId: string, url: string, expiresAt?: string) {
+    const exp = expiresAt ? Date.parse(expiresAt) : Date.now() + 800_000;
+    if (Number.isFinite(exp)) this.fileUrlCache.set(fileId, { url, exp });
+  }
+
+  /** Resolve the first sell photo to a signed API URL (S3 bytes streamed by the backend). */
+  private resolveSellPhoto(merged: Order) {
+    const photoId = merged.sell?.photoFileIds?.[0];
+    if (!photoId || !merged.sell) return;
+    const cached = this.cachedFileUrl(photoId);
+    if (cached) {
+      if (merged.sell.photoUrl !== cached) {
+        merged.sell = { ...merged.sell, photoUrl: cached };
+        this.s.setState(x => ({
+          orders: x.orders.map(o => (o.id === merged.id ? { ...o, sell: o.sell ? { ...o.sell, photoUrl: cached } : o.sell } : o)),
+        }));
+      }
+      return;
+    }
+    if (this.fileUrlInflight.has(photoId)) return;
+    this.fileUrlInflight.add(photoId);
+    void filesSvc.getFileUrl(photoId).then(r => {
+      this.rememberFileUrl(photoId, r.url, r.expiresAt);
+      this.s.setState(x => ({
+        orders: x.orders.map(o => (o.id === merged.id && o.sell?.photoFileIds?.[0] === photoId ? { ...o, sell: { ...o.sell!, photoUrl: r.url } } : o)),
+      }));
+    }).catch(e => { this.fail(e, { quiet: true }); }).finally(() => { this.fileUrlInflight.delete(photoId); });
   }
 
   private attachRefunds(o: Order) {
@@ -746,53 +803,74 @@ export class Remote {
     if (o.refund.status === 'refunded' && o.refund.type === 'full') o.refundSettled = true;
   }
 
-  async loadOrders() {
+  private orderLoadFlight: Promise<void> | null = null;
+  private static readonly ORDER_DETAIL_TTL_MS = 45_000;
+
+  async loadOrders(opts: { soft?: boolean } = {}) {
     if (!this.st.user) return;
+    if (this.orderLoadFlight) return this.orderLoadFlight;
     const generation = ++this.orderLoadGen;
     const known = new Set(this.st.orders.map(o => o.id));
-    this.s.setState({ ordersLoading: true });
-    try {
-      const pull = async (state: 'open' | 'done' | 'cancelled'): Promise<OrderCard[]> => {
-        const out: OrderCard[] = [];
-        let cursor: string | undefined;
-        for (let i = 0; i < 4; i++) {
-          const page = await ordersSvc.listOrders({ limit: 30, cursor, state });
-          out.push(...page.items);
-          if (!page.nextCursor) break;
-          cursor = page.nextCursor;
-        }
-        return out;
-      };
-      const [open, done, cancelled] = await Promise.all([pull('open'), pull('done'), pull('cancelled')]);
-      const seen = new Set<string>();
-      const cards = [...open, ...done, ...cancelled]
-        .sort((a, b) => ts(b.updatedAt) - ts(a.updatedAt))
-        .filter(c => (seen.has(c.reference) ? false : (seen.add(c.reference), true)));
-      if (generation !== this.orderLoadGen) return;
-      // Instant skeleton rows (title/status) so the list renders before the details arrive.
-      // Orders opened while this fetch was in flight stay in the list; a finished snapshot drops the rest.
-      this.s.setState(x => {
-        const listed = cards.map(c => {
-          const prev = x.orders.find(o => o.id === c.reference);
-          if (prev) return prev.serverStatus === c.status ? prev : { ...prev, serverStatus: c.status };
-          const at = ts(c.updatedAt), sell = c.kind === 'sell';
-          const o: Order = {
-            id: c.reference, kind: c.kind, serverStatus: c.status, idx: stageIndexOf(c.kind, c.step, c.status), created: at, items: sell ? [] : [{ pid: c.reference, qty: 0, name: c.title }],
-            log: [{ who: MB.WHO.mb, text: c.title, note: '', at }],
-          };
-          if (sell) o.sell = { mineral: '', name: c.title, qty: c.sell?.qty ?? 0, unit: c.sell?.unit || 'kg', grade: c.sell?.grade || '', form: '', details: '', photos: 0, docs: [], ref: 0 };
-          if (c.status === 'cancelled') o.cancelled = { reason: 'Cancelled', note: '', at };
-          if (c.status === 'rejected') o.rejected = 'Rejected';
-          return o;
+    const soft = !!opts.soft;
+    if (!soft) this.s.setState({ ordersLoading: true });
+    this.orderLoadFlight = (async () => {
+      try {
+        const pull = async (state: 'open' | 'done' | 'cancelled'): Promise<OrderCard[]> => {
+          const out: OrderCard[] = [];
+          let cursor: string | undefined;
+          for (let i = 0; i < 4; i++) {
+            const page = await ordersSvc.listOrders({ limit: 30, cursor, state });
+            out.push(...page.items);
+            if (!page.nextCursor) break;
+            cursor = page.nextCursor;
+          }
+          return out;
+        };
+        const [open, done, cancelled] = await Promise.all([pull('open'), pull('done'), pull('cancelled')]);
+        const seen = new Set<string>();
+        const cards = [...open, ...done, ...cancelled]
+          .sort((a, b) => ts(b.updatedAt) - ts(a.updatedAt))
+          .filter(c => (seen.has(c.reference) ? false : (seen.add(c.reference), true)));
+        if (generation !== this.orderLoadGen) return;
+        // Instant skeleton rows (title/status) so the list renders before the details arrive.
+        // Orders opened while this fetch was in flight stay in the list; a finished snapshot drops the rest.
+        this.s.setState(x => {
+          const listed = cards.map(c => {
+            const prev = x.orders.find(o => o.id === c.reference);
+            if (prev) return prev.serverStatus === c.status ? prev : { ...prev, serverStatus: c.status };
+            const at = ts(c.updatedAt), sell = c.kind === 'sell';
+            const o: Order = {
+              id: c.reference, kind: c.kind, serverStatus: c.status, idx: stageIndexOf(c.kind, c.step, c.status), created: at, items: sell ? [] : [{ pid: c.reference, qty: 0, name: c.title }],
+              log: [{ who: MB.WHO.mb, text: c.title, note: '', at }],
+            };
+            if (sell) o.sell = { mineral: '', name: c.title, qty: c.sell?.qty ?? 0, unit: c.sell?.unit || 'kg', grade: c.sell?.grade || '', form: '', details: '', photos: 0, docs: [], ref: 0 };
+            if (c.status === 'cancelled') o.cancelled = { reason: 'Cancelled', note: '', at };
+            if (c.status === 'rejected') o.rejected = 'Rejected';
+            return o;
+          });
+          const ids = new Set(cards.map(c => c.reference));
+          const extras = x.orders.filter(o => !ids.has(o.id) && !known.has(o.id));
+          return { orders: [...extras, ...listed] };
         });
-        const ids = new Set(cards.map(c => c.reference));
-        const extras = x.orders.filter(o => !ids.has(o.id) && !known.has(o.id));
-        return { orders: [...extras, ...listed] };
-      });
-      if (generation !== this.orderLoadGen) return;
-      const refs = cards.map(c => c.reference);
-      for (let i = 0; i < refs.length; i += 4) await Promise.all(refs.slice(i, i + 4).map(r => this.loadOrder(r, true)));
-    } catch (e) { this.fail(e, { quiet: true }); } finally { if (generation === this.orderLoadGen) this.s.setState({ ordersLoading: false }); }
+        if (generation !== this.orderLoadGen) return;
+        const statusByRef = new Map(cards.map(c => [c.reference, c.status]));
+        const now = Date.now();
+        const refs = cards.map(c => c.reference).filter(ref => {
+          const prev = this.s.order(ref);
+          const meta = this.st.om[ref];
+          if (!prev?.sid) return true;
+          if (prev.serverStatus !== statusByRef.get(ref)) return true;
+          if (this.st.oid === ref) return true;
+          if (meta?.loadedAt && now - meta.loadedAt < Remote.ORDER_DETAIL_TTL_MS) return false;
+          return !soft;
+        });
+        for (let i = 0; i < refs.length; i += 4) await Promise.all(refs.slice(i, i + 4).map(r => this.loadOrder(r, true)));
+      } catch (e) { this.fail(e, { quiet: true }); } finally {
+        this.orderLoadFlight = null;
+        if (generation === this.orderLoadGen && !soft) this.s.setState({ ordersLoading: false });
+      }
+    })();
+    return this.orderLoadFlight;
   }
 
   /** Fetch one order (+ documents / shipment) and merge it. */
@@ -1114,9 +1192,9 @@ export class Remote {
   private orderLoadGen = 0;
   /** Refresh sell requests and the open order without a manual reload (BUG-015). */
   pollOrders() {
-    if (!this.st.user || Date.now() - this.lastOrderPoll < 8000) return;
+    if (!this.st.user || Date.now() - this.lastOrderPoll < 25_000) return;
     this.lastOrderPoll = Date.now();
-    this.bg(this.loadOrders());
+    this.bg(this.loadOrders({ soft: true }));
     if (this.st.screen === 'order' && this.st.oid) this.bg(this.loadOrder(this.st.oid, true));
   }
 
@@ -1168,13 +1246,22 @@ export class Remote {
       if (res.errorCode) return this.s.flash(res.errorCode === 'permission' ? 'Allow photo access in Settings to upload.' : 'This image could not be read. Try another file.');
       const added: UploadRef[] = [];
       for (const a of res.assets ?? []) {
-        if (!a.uri) continue;
-        if ((a.fileSize ?? 0) > 10 * 1048576) { this.s.flash('A file is larger than 10 MB and was skipped'); continue; }
-        // BUG-011: keep the local picker URI for preview (incl. content:// / HEIC); do not replace with a private storage URL.
-        const previewUri = a.uri;
-        const mime = a.type || (/\.heic$/i.test(a.fileName || '') ? 'image/heic' : 'image/jpeg');
-        const up = await filesSvc.uploadFile(a.uri, purpose, mime, { fileName: a.fileName });
-        added.push({ fileId: up.fileId, name: a.fileName || up.name, uri: previewUri, type: mime || up.contentType, label: opts.label });
+        try {
+          if (!a.uri) continue;
+          if ((a.fileSize ?? 0) > 10 * 1048576) { this.s.flash('A file is larger than 10 MB and was skipped'); continue; }
+          // BUG-011: keep the local picker URI for preview (incl. content:// / HEIC); do not replace with a private storage URL.
+          const previewUri = a.uri;
+          // Picker quality/maxWidth re-encodes to JPEG bytes; never send image/heic (server rejects it).
+          const heic = /heic|heif/i.test(a.type || '') || /\.heic$/i.test(a.fileName || '') || /\.heif$/i.test(a.fileName || '');
+          const mime = heic ? 'image/jpeg' : (a.type || 'image/jpeg');
+          const fileName = heic
+            ? (a.fileName || 'photo.jpg').replace(/\.(heic|heif)$/i, '.jpg')
+            : (a.fileName || 'photo.jpg');
+          const up = await filesSvc.uploadFile(a.uri, purpose, mime, { fileName });
+          added.push({ fileId: up.fileId, name: fileName || up.name, uri: previewUri, type: mime || up.contentType, label: opts.label });
+        } catch (e) {
+          this.s.flash(apiMessage(e) || 'Could not upload this image. Try a JPG or PNG.');
+        }
       }
       if (added.length) this.s.setState(x => ({ uploads: { ...x.uploads, [bucket]: [...x.uploads[bucket], ...added] } }));
       this.syncCounters();
@@ -1204,6 +1291,34 @@ export class Remote {
       this.s.setState(x => ({ docs: { ...x.docs, [num]: this.s.apiDocData(j, num) } }));
       void oid;
     } catch (e) { this.fail(e); } finally { this.s.setState({ docLoading: false }); }
+  }
+
+  /**
+   * Download an issued document as PDF and open the OS share sheet.
+   * Returns true when a PDF was shared, false when the caller should fall back to text share.
+   */
+  async shareIssuedDocumentPdf(num: string, fileName: string): Promise<boolean> {
+    const ok = await this.run('doc:pdf:' + num, async () => {
+      try {
+        const j = await docsSvc.getDocument(num);
+        const pdfUrl = j.pdfUrl;
+        if (typeof pdfUrl === 'string' && /^https?:\/\//i.test(pdfUrl)) {
+          try {
+            await Share.share({ url: pdfUrl, title: fileName });
+          } catch {
+            await Linking.openURL(pdfUrl);
+          }
+          return true;
+        }
+      } catch {
+        /* fall through to PDF download */
+      }
+      const res = await docsSvc.downloadDocumentPdf(num);
+      if (!res.ok) return false;
+      const { sharePdfBlob } = await import('../lib/pdfShare');
+      return sharePdfBlob(await res.blob(), fileName);
+    });
+    return ok === true;
   }
 
   /* ------------------------------------------------------------------ notifications */

@@ -210,6 +210,7 @@ export function mapMeToUser(me: Me, prev?: Partial<User> | null): User {
   };
   if (prev?.kycAt !== undefined) user.kycAt = prev.kycAt;
   if (prev?.kycFlags) user.kycFlags = prev.kycFlags;
+  if (prev?.avatarUri) user.avatarUri = prev.avatarUri;
   if (me.kyc.status === 'rejected' && prev?.kycReason) user.kycReason = prev.kycReason;
   return user;
 }
@@ -482,7 +483,8 @@ export function inOrderQueue(
 
 /** Backend hold type -> UI hold key (see `HOLD` in the store). */
 const HOLD_KEYS: Record<string, string> = {
-  declined: 'quoteDeclined', quote_declined: 'quoteDeclined', changes: 'changes', changes_requested: 'changes',
+  declined: 'quoteDeclined', quote_declined: 'quoteDeclined', expired: 'quoteExpired', quote_expired: 'quoteExpired',
+  changes: 'changes', changes_requested: 'changes',
   clarify: 'clarify', clarification: 'clarify', discrepancy: 'discrepancy', refund: 'refund',
 };
 export const holdKey = (type?: string | null): string => (type ? HOLD_KEYS[type] ?? 'clarify' : '');
@@ -545,6 +547,7 @@ export function mapOrderDetail(d: OrderDetail): Order {
       form: d.sell.form ?? '',
       details: d.sell.details ?? '',
       photos: d.sell.photoFileIds?.length ?? 0,
+      photoFileIds: d.sell.photoFileIds ?? [],
       docs: d.sell.documentFileIds ?? [],
       ref: d.sell.declaredValue ? moneyMajor(d.sell.declaredValue) / (qtyValue(d.sell.qty) || 1) : 0,
     };
@@ -590,7 +593,7 @@ export function mapOrderDetail(d: OrderDetail): Order {
       no: qd?.number ?? quotationNumber(d.reference),
       total: moneyMajor(qd?.total ?? (kind === 'sell' && d.sell?.declaredValue ? d.sell.declaredValue : d.totals.total)),
       issued,
-      valid: qd?.validUntil ? ts(qd.validUntil) : issued + 3 * 864e5,
+      valid: qd?.validUntil ? ts(qd.validUntil) : issued + 7 * 864e5,
       ...(qd?.rev && qd.rev > 1 ? { rev: qd.rev } : {}),
       ...(qd ? {} : { est: true }),
     };
