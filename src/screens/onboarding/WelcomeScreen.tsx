@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Animated, Easing, Image, Pressable, StyleSheet, View } from 'react-native';
+import type { ImageSourcePropType } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useStore } from '../../context/AppStore';
 import { FadeIn, Grad, Rise, T } from '../../components/mb/base';
@@ -9,6 +10,8 @@ import { onboardTiles, type OnboardTile } from '../../lib/onboardImages';
 import { PRODUCTS } from '../../lib/mb4';
 import { CAT_TINT, D } from '../../theme';
 import type { ScreenProps } from '../types';
+
+const LANDING_PAGE = require('../../../assets/images/landing-page.webp') as ImageSourcePropType;
 
 const ONBOARD = [
   { t1: 'Buy and sell minerals,', t2: 'verified at every step.', sub: 'Inspected lots, agreed quotations, e-contracts and tracked delivery for buyers and sellers worldwide.', type: 'img', img: 'grains', tag: 'VERIFIED MINERAL TRADING' },
@@ -80,7 +83,7 @@ export function WelcomeScreen({ onOpenStarter }: ScreenProps) {
               </View>
             ) : (
               <View style={{ flex: 1, backgroundColor: d.img === 'bars' ? D.white : D.photoDark }}>
-                <Image source={IMG[d.img]} resizeMode={d.img === 'bars' ? 'contain' : 'cover'} style={[StyleSheet.absoluteFill, { width: '100%', height: '100%' }]} />
+                <Image source={d.img === 'grains' ? LANDING_PAGE : IMG[d.img]} resizeMode={d.img === 'bars' ? 'contain' : 'cover'} style={[StyleSheet.absoluteFill, { width: '100%', height: '100%' }]} />
                 <Grad stops={[[0.55, 'rgba(14,26,51,0)'], [1, 'rgba(14,26,51,.55)']]} />
                 <View style={st.tag}><T s={10.5} w={800} c={D.white} ls={0.08}>{d.tag}</T></View>
               </View>
