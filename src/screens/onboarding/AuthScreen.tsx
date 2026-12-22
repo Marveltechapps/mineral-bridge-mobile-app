@@ -62,11 +62,11 @@ export function AuthScreen() {
         <MethodTrack value={a.method} onPick={v => set({ method: v, value: '' })} />
         {signup ? (
           <>
-            <FLabel t="Full name" mt={16} />
+            <FLabel t="Full name" mt={16} req />
             <Input accessibilityLabel="Full name" value={a.name} onChangeText={t => set({ name: t })} placeholder="Adaeze Okafor" w={600} autoCapitalize="words" textContentType="name" />
           </>
         ) : null}
-        <FLabel t={email ? 'Email address' : 'WhatsApp number'} mt={16} />
+        <FLabel t={email ? 'Email address' : 'WhatsApp number'} mt={16} req />
         <View style={st.wrap}>
           {!email ? (
             <Press label="Country code" scale={1} onPress={() => setCcOpen(true)} style={st.cc}>

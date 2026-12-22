@@ -65,7 +65,7 @@ export function AuctionScreen() {
       ) : null}
       {live ? (
         <>
-          <Section t={'Your bid · minimum ' + MB.money(store.aucMin(a))} />
+          <Section t={'Your bid · minimum ' + MB.money(store.aucMin(a))} req />
           <View style={{ backgroundColor: D.white, borderWidth: 1, borderColor: D.BOR, borderRadius: 18, padding: 12 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
               <Press label="Lower bid" onPress={() => store.setState({ bidAmt: String(Math.max(store.aucMin(a), amt() - inc)), bidErr: '' })} style={[st.step, { backgroundColor: D.TINT }]}><T s={22} w={800} c={D.G}>−</T></Press>

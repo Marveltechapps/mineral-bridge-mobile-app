@@ -20,7 +20,7 @@ export function ContactOtpScreen() {
   const wait = Math.max(0, Math.ceil((ch.resendAt - Date.now()) / 1000));
   return (
     <View style={{ paddingTop: 14, paddingHorizontal: 22, alignItems: 'center' }}>
-      <T s={24} w={800} center>Enter the 4-digit code</T>
+      <T s={24} w={800} center>Enter the 4-digit code<T s={24} w={800} c={D.DANGER}> *</T></T>
       <T s={13.5} w={600} c={D.MUT} center style={{ marginTop: 8 }}>{'Sent by ' + (WHERE[ch.channel] || ch.channel) + ' to your new ' + (ch.field === 'email' ? 'email' : 'number')}</T>
       <T s={14} w={800} center style={{ marginTop: 3 }}>{ch.masked || ch.identifier}</T>
       <Press scale={1} onPress={() => input.current?.focus()} style={{ flexDirection: 'row', gap: 9, justifyContent: 'center', marginTop: 26 }}>

@@ -16,16 +16,16 @@ export function PayDetailsScreen() {
   return (
     <View style={{ paddingTop: 14, paddingHorizontal: 18 }}>
       <Summary im={orderIm(o)} id={o.id} title={v.title} sub={v.qtyLine} />
-      <Section t="Payment method" />
+      <Section t="Payment method" req />
       <Chips list={PAY} value={pf.method} onPick={m => setPf({ method: m })} />
-      <Section t="Payment terms" />
+      <Section t="Payment terms" req />
       <Chips list={TERMS} value={pf.terms} onPick={t => setPf({ terms: t })} />
       <Section t="Billing" />
-      <Field label="Billing name" mt={0} value={pf.billName} err={pe.billName} onChange={t => setPf({ billName: t })} />
-      <Field label="Billing address" value={pf.billAddr} err={pe.billAddr} onChange={t => setPf({ billAddr: t })} />
+      <Field req label="Billing name" mt={0} value={pf.billName} err={pe.billName} onChange={t => setPf({ billName: t })} />
+      <Field req label="Billing address" value={pf.billAddr} err={pe.billAddr} onChange={t => setPf({ billAddr: t })} />
       <FLabel t="Payment instructions (optional)" mt={12} />
       <Input accessibilityLabel="Payment instructions" multiline value={pf.instr} onChangeText={t => setPf({ instr: t })} />
-      <Check on={pf.c1} text="The payment details above are correct." onPress={() => setPf({ c1: !pf.c1 })} />
+      <Check on={pf.c1} req text="The payment details above are correct." onPress={() => setPf({ c1: !pf.c1 })} />
       <Alert msg={Object.values(pe).filter(Boolean).join(' · ')} />
     </View>
   );

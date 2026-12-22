@@ -52,7 +52,7 @@ export function PaymentScreen() {
               {btcExpired ? <Press onPress={() => { void store.task(store.remote.btcQuote(true)); }}><T s={12.5} w={800} c={D.GD}>Refresh quote</T></Press> : null}
             </View>
           </View>
-          <FLabel t="Bitcoin transaction ID" mt={14} />
+          <FLabel t="Bitcoin transaction ID" mt={14} req />
           <Input accessibilityLabel="Bitcoin transaction ID" value={s.btcTx || ''} placeholder="Paste the TXID from your wallet" autoCapitalize="none" autoCorrect={false} onChangeText={t => store.setState({ btcTx: t.trim(), payErr: '' })} />
           <T s={11.5} w={600} c={D.MUT} lh={1.45} style={{ marginTop: 8 }}>Available in supported countries. Confirmed after the required network confirmations; if the rate lock expires, the BTC amount is recalculated.</T>
         </>
@@ -60,13 +60,13 @@ export function PaymentScreen() {
       {pm === 'Bitcoin' && !btc ? <Press onPress={() => { void store.task(store.remote.btcQuote()); }} style={{ marginTop: 12, alignItems: 'center' }}><T s={13.5} w={800} c={D.GD}>Get Bitcoin quote</T></Press> : null}
       {paymentNeedsReference(pm) ? (
         <>
-          <FLabel t={pm === 'UPI' ? 'UPI transaction reference' : 'Payment reference'} mt={14} />
+          <FLabel t={pm === 'UPI' ? 'UPI transaction reference' : 'Payment reference'} mt={14} req />
           <Input accessibilityLabel="Payment reference" value={s.payRef || ''} placeholder="Reference shown after you pay" autoCapitalize="characters" autoCorrect={false} onChangeText={t => store.setState({ payRef: t, payErr: '' })} />
         </>
       ) : null}
       {pm !== 'Bitcoin' && pm !== 'UPI' && pm !== 'Net banking' ? (
         <>
-          <Section t="Proof of payment" />
+          <Section t="Proof of payment" req />
           <UploadPicker bucket="proof" purpose="payment_proof" icon="upload" title="Upload transfer receipt or bank advice" max={3} />
         </>
       ) : null}

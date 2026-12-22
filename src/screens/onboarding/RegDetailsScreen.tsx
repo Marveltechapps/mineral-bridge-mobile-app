@@ -19,11 +19,11 @@ export function RegDetailsScreen() {
         <Ic name="shield" s={16} c={D.G} />
         <T s={12.5} w={700} c={D.GD} style={{ flexShrink: 1 }}>{contact}</T>
       </View>
-      <FLabel t={biz ? 'Business or trading name' : 'Trading name (optional)'} mt={20} />
+      <FLabel t={biz ? 'Business or trading name' : 'Trading name (optional)'} mt={20} req={biz} />
       <Input accessibilityLabel="Business name" value={r.business} onChangeText={t => setR({ business: t })} placeholder={biz ? 'Kestrel Metals Ltd' : 'Leave blank if you trade as an individual'} />
-      <FLabel t="Country" />
+      <FLabel t="Country" req />
       <Input accessibilityLabel="Country" value={r.country} onChangeText={t => setR({ country: t })} />
-      <Check on={r.terms} text="I accept the Mineral Bridge terms of use and privacy policy." onPress={() => setR({ terms: !r.terms })} />
+      <Check on={r.terms} req text="I accept the Mineral Bridge terms of use and privacy policy." onPress={() => setR({ terms: !r.terms })} />
       <Alert msg={s.regErr} />
     </View>
   );

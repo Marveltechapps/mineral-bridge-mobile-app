@@ -17,7 +17,7 @@ export function SellFormScreen() {
   return (
     <View style={{ paddingTop: 14, paddingHorizontal: 18 }}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 4, marginHorizontal: 2, marginBottom: 10 }}>
-        <T s={12.5} w={800} c={D.MUT}>Photos</T>
+        <T s={12.5} w={800} c={D.MUT}>Photos<T s={12.5} w={800} c={D.DANGER}> *</T></T>
         <T s={12} w={800} c={n >= 3 ? D.green : D.GD}>{busy ? 'Uploading…' : n + ' of 3 minimum'}</T>
       </View>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -18 }} contentContainerStyle={{ gap: 8, paddingHorizontal: 18 }}>
@@ -34,24 +34,25 @@ export function SellFormScreen() {
         <Press onPress={add} style={[st.tile, { backgroundColor: D.G, alignItems: 'center', justifyContent: 'center' }]}><T s={12} w={800} c={D.GOLD}>+ Add more</T></Press>
       </ScrollView>
       <FieldErr msg={de.photos} />
-      <FLabel t="Quantity" mt={16} />
-      <View style={{ flexDirection: 'row', gap: 8 }}>
-        <Input wrap={{ flex: 1 }} accessibilityLabel="Quantity" keyboard="decimal-pad" value={d.qty} err={!!de.qty} onChangeText={t => setD({ qty: t.replace(/[^\d.]/g, '') })} />
-        <View accessibilityRole="radiogroup" style={st.units}>
-          {['g', 'kg', 't', 'ct'].map(k => (
-            <Press key={k} role="radio" selected={d.unit === k} onPress={() => setD({ unit: k })} style={[st.unit, { backgroundColor: d.unit === k ? D.G : 'transparent' }]}>
-              <T s={13} w={800} c={d.unit === k ? D.white : D.MUT}>{k}</T>
-            </Press>
-          ))}
-        </View>
+      <FLabel t="Quantity" mt={16} req />
+      <Input accessibilityLabel="Quantity" keyboard="decimal-pad" value={d.qty} err={!!de.qty} onChangeText={t => setD({ qty: t.replace(/[^\d.]/g, '') })} />
+      <FLabel t="Unit" mt={12} req />
+      <View accessibilityRole="radiogroup" style={st.units}>
+        {['g', 'kg', 't', 'ct'].map(k => (
+          <Press key={k} role="radio" selected={d.unit === k} onPress={() => setD({ unit: k })} style={[st.unit, { backgroundColor: d.unit === k ? D.G : 'transparent' }]}>
+            <T s={13} w={800} c={d.unit === k ? D.white : D.MUT}>{k}</T>
+          </Press>
+        ))}
       </View>
       <FieldErr msg={de.qty} />
-      <FLabel t="Quality / grade" mt={16} />
+      <FieldErr msg={de.unit} />
+      <FLabel t="Quality / grade" mt={16} req />
       <Input accessibilityLabel="Quality or grade" value={d.grade} err={!!de.grade} placeholder="e.g. Au 88% or unknown" onChangeText={t => setD({ grade: t })} />
       <FieldErr msg={de.grade} />
-      <Section t="Form" />
+      <Section t="Form" req />
       <Chips list={['Raw', 'Semi-finished', 'Finished']} value={d.form} onPick={v => setD({ form: v })} />
-      <FLabel t="Details" mt={16} />
+      <FieldErr msg={de.form} />
+      <FLabel t="Details" mt={16} req />
       <Input accessibilityLabel="Details" multiline value={d.details} err={!!de.details} placeholder="Where it is from, how it is stored, anything we should know" style={{ minHeight: 90 }} onChangeText={t => setD({ details: t })} />
       <FieldErr msg={de.details} />
       <Section t="Certificates & test reports (if available)" />

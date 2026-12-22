@@ -15,12 +15,12 @@ export function KycScreen() {
     <View style={{ paddingTop: 14, paddingHorizontal: 22 }}>
       <T s={24} w={800} ls={-0.02}>Verify your identity</T>
       <T s={13.5} w={600} c={D.MUT} lh={1.5} style={{ marginTop: 8 }}>Every buyer and seller is verified before trading. Your documents are encrypted and only seen by our compliance team.</T>
-      <Section t="ID type" />
+      <Section t="ID type" req />
       <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
         {['National ID', 'Passport', "Driver's licence"].map(t => <Chip key={t} label={t} on={k.idType === t} pad={[9, 14]} s={13} onPress={() => store.setIdType(t)} />)}
       </View>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 22, marginHorizontal: 2, marginBottom: 8 }}>
-        <T s={12.5} w={800} c={D.MUT}>Documents</T>
+        <T s={12.5} w={800} c={D.MUT}>Documents<T s={12.5} w={800} c={D.DANGER}> *</T></T>
         <T s={12} w={800} c={D.G}>{n + ' of ' + docs.length + ' uploaded'}</T>
       </View>
       <View style={{ height: 5, borderRadius: 3, backgroundColor: D.BOR, overflow: 'hidden', marginBottom: 12 }}>
@@ -47,7 +47,7 @@ export function KycScreen() {
           );
         })}
       </View>
-      <Check on={k.consent} text="I confirm these documents are genuine and consent to identity checks." onPress={() => store.setConsent(!k.consent)} />
+      <Check on={k.consent} req text="I confirm these documents are genuine and consent to identity checks." onPress={() => store.setConsent(!k.consent)} />
       <Alert msg={s.kycErr} />
     </View>
   );

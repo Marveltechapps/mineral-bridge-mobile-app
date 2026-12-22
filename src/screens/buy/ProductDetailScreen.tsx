@@ -64,7 +64,7 @@ export function ProductDetailScreen() {
       ) : <Note>No third-party test report for this lot yet. Ask Mineral Bridge for quality details before you order.</Note>}
       {!off ? (
         <>
-          <FLabel t="Quantity to order" mt={18} />
+          <FLabel t="Quantity to order" mt={18} req />
           <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
             <Input wrap={{ flex: 1 }} accessibilityLabel="Quantity" keyboard="decimal-pad" value={s.qty} onChangeText={t => store.setState({ qty: t.replace(/[^\d.]/g, ''), qtyErr: '' })} />
             {!UF[p.unit] ? <T s={14} w={800} c={D.MUT}>{p.unit}</T> : null}

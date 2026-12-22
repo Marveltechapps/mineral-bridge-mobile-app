@@ -38,11 +38,11 @@ export function RefundScreen() {
         <T s={12.5} w={600} c={D.navyMute} style={{ flexShrink: 1 }}>{'Paid · ' + method + (o.refundedSoFar ? ' · ' + MB.money(o.refundedSoFar) + ' already refunded' : '')}</T>
         <T s={15} w={800} c={D.GOLD}>{o.quote ? MB.money(paid) : ''}</T>
       </View>
-      <Section t="Reason" />
+      <Section t="Reason" req />
       <Chips list={REFUND_REASONS} value={r.reason} onPick={x => setR({ reason: x })} />
-      <FLabel t="Tell us what happened" mt={16} />
+      <FLabel t="Tell us what happened" mt={16} req />
       <Input accessibilityLabel="Refund details" multiline value={r.note} placeholder="At least 10 characters" onChangeText={t => setR({ note: t })} />
-      <Section t="Refund amount" />
+      <Section t="Refund amount" req />
       <SegTrack items={[['full', 'Full refund'], ['partial', 'Partial refund']]} value={r.type} onPick={x => setR({ type: x as RefundForm['type'] })} s={13} />
       {r.type === 'partial' ? (
         <>
@@ -54,13 +54,13 @@ export function RefundScreen() {
           <T s={12} w={600} c={D.MUT} style={{ marginTop: 6 }}>The order continues; only this amount is returned.</T>
         </>
       ) : <T s={12} w={700} c={D.AMBER} lh={1.45} style={{ marginTop: 8 }}>A full refund cancels the order. Any shipment in progress is returned to Mineral Bridge.</T>}
-      <Section t="Refund to" />
+      <Section t="Refund to" req />
       <View style={{ gap: 8 }}>{RF_DEST(method).map(([k, n, sub]) => <RadioCard key={k} on={r.dest === k} name={n} sub={sub} onPress={() => setR({ dest: k })} />)}</View>
       {fields.length ? (
         <View style={{ marginTop: 12, backgroundColor: D.white, borderWidth: 1, borderColor: D.BOR, borderRadius: 18, paddingTop: 4, paddingHorizontal: 14, paddingBottom: 14 }}>
           {fields.map(([k, l, ph, mode]) => (
             <View key={k}>
-              <FLabel t={l} mt={12} />
+              <FLabel t={l} mt={12} req />
               <Input accessibilityLabel={l} placeholder={ph} value={String(r[k] || '')} err={!!fe[k]} keyboard={mode === 'numeric' ? 'number-pad' : undefined} autoCapitalize="none"
                 onChangeText={t => store.setState(x => ({ rf: { ...x.rf, [k]: t }, rfErr: '', rfFieldErr: { ...x.rfFieldErr, [k]: '' } }))} />
               <FieldErr msg={fe[k]} />
@@ -71,7 +71,7 @@ export function RefundScreen() {
       ) : null}
       <Section t="Evidence (optional)" />
       <UploadPicker bucket="refund" purpose="refund_evidence" icon="upload" title="Add photo or document" max={5} />
-      <Check on={r.agree} text="I understand the order is paused while Mineral Bridge reviews this request, and refunds take 3–7 working days after approval." onPress={() => setR({ agree: !r.agree })} />
+      <Check on={r.agree} req text="I understand the order is paused while Mineral Bridge reviews this request, and refunds take 3–7 working days after approval." onPress={() => setR({ agree: !r.agree })} />
       <Alert msg={s.rfErr} />
     </View>
   );

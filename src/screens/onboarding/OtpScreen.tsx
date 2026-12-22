@@ -30,7 +30,7 @@ export function OtpScreen() {
           <Ic name={email ? 'mail' : 'wa'} s={46} c={D.G} w={1.8} />
           <View style={st.lock}><Ic name="lock" s={15} c={D.white} w={2.4} /></View>
         </View>
-        <T s={24} w={800} center style={{ marginTop: 20 }}>Enter the 4-digit code</T>
+        <T s={24} w={800} center style={{ marginTop: 20 }}>Enter the 4-digit code<T s={24} w={800} c={D.DANGER}> *</T></T>
         <T s={13.5} w={600} c={D.MUT} center style={{ marginTop: 8 }}>{'Sent by ' + (email ? 'email' : 'WhatsApp') + ' to'}</T>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 3 }}>
           <T s={14} w={800}>{to}</T>

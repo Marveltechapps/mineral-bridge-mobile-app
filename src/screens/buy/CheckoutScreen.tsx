@@ -30,7 +30,7 @@ export function CheckoutScreen() {
       <KV rows={[...items, ['Price', 'By quotation']]} />
       <Section t="Delivery address" />
       {FIELDS.map(([k, l]) => (
-        <Field key={k} label={l} value={s.ship[k] || ''} err={e[k]} keyboard={k === 'mobile' ? 'phone-pad' : undefined}
+        <Field key={k} req label={l} value={s.ship[k] || ''} err={e[k]} keyboard={k === 'mobile' ? 'phone-pad' : undefined}
           onChange={t => store.setState(x => ({ ship: { ...x.ship, [k]: t }, shipErr: {} }))} />
       ))}
     </View>

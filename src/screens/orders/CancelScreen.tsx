@@ -34,11 +34,11 @@ export function CancelScreen() {
           ))}
         </View>
       </View>
-      <Section t="Why are you cancelling?" />
+      <Section t="Why are you cancelling?" req />
       <Chips list={R} value={cx.reason} onPick={x => setC({ reason: x })} />
-      <FLabel t={cx.reason === 'Other' ? 'Tell us why' : 'Note (optional)'} mt={16} />
+      <FLabel t={cx.reason === 'Other' ? 'Tell us why' : 'Note (optional)'} mt={16} req={cx.reason === 'Other'} />
       <Input accessibilityLabel="Cancellation note" multiline value={cx.note || ''} placeholder="Anything Mineral Bridge should know" onChangeText={t => setC({ note: t })} />
-      <Check on={!!cx.agree} onPress={() => setC({ agree: !cx.agree })} text={refund ? 'I want to cancel this order and request a full refund.' : sell ? 'I understand this sell request will be closed and cannot be reopened.' : 'I understand this order will be closed and cannot be reopened.'} />
+      <Check on={!!cx.agree} req onPress={() => setC({ agree: !cx.agree })} text={refund ? 'I want to cancel this order and request a full refund.' : sell ? 'I understand this sell request will be closed and cannot be reopened.' : 'I understand this order will be closed and cannot be reopened.'} />
       <Alert msg={s.cxErr} />
     </View>
   );

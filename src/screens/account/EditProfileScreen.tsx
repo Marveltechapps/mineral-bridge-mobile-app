@@ -40,13 +40,13 @@ export function EditProfileScreen() {
       </View>
       {FIELDS.map(([k, l, kb]) => {
         if (k !== 'phone' && k !== 'email') {
-          return <Field key={k} label={l} value={ed[k] || ''} err={ee[k]} keyboard={kb} onChange={t => store.setState(x => ({ edit: { ...(x.edit || EMPTY), [k]: t }, editErr: {} }))} />;
+          return <Field key={k} req={k === 'name' || (k === 'business' && store.bizDocNeeded())} label={l} value={ed[k] || ''} err={ee[k]} keyboard={kb} onChange={t => store.setState(x => ({ edit: { ...(x.edit || EMPTY), [k]: t }, editErr: {} }))} />;
         }
         const open = changing === k;
         return (
           <View key={k}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-              <FLabel t={open ? 'New ' + l.toLowerCase() : l + ' (verified)'} mt={12} />
+              <FLabel t={open ? 'New ' + l.toLowerCase() : l + ' (verified)'} mt={12} req={open} />
               {!open ? <Press label={'Change ' + (k === 'phone' ? 'mobile number' : 'email')} disabled={s.contactBusy} onPress={() => begin(k)} style={{ marginTop: 12, marginBottom: 7 }}><T s={12.5} w={800} c={D.GD}>Change</T></Press> : null}
             </View>
             {open ? (

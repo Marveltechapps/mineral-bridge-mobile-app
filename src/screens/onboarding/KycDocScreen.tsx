@@ -35,7 +35,7 @@ export function KycDocScreen() {
   };
   return (
     <View style={{ paddingTop: 14, paddingHorizontal: 22 }}>
-      <T s={22} w={800} ls={-0.02}>{lab}</T>
+      <T s={22} w={800} ls={-0.02}>{lab}<T s={22} w={800} c={D.DANGER}> *</T></T>
       <T s={13.5} w={600} c={D.MUT} lh={1.5} style={{ marginTop: 8 }}>{info.desc}</T>
       {flag ? (
         <View accessibilityRole="alert" style={st.flag}>

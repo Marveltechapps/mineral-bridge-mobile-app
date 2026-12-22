@@ -36,7 +36,7 @@ export function ReportScreen() {
       ) : null}
       {has ? (
         <>
-          <FLabel t="Note (needed to request clarification)" mt={16} />
+          <FLabel t="Note (needed to request clarification)" mt={16} req />
           <Input accessibilityLabel="Clarification note" multiline value={s.repNote} placeholder="What needs clarifying?" onChangeText={t => store.setState({ repNote: t, repErr: '' })} />
           <Alert msg={s.repErr} />
         </>

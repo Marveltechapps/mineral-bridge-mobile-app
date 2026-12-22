@@ -523,7 +523,9 @@ export class MBStore {
     if (!d.mineral) e.mineral = 'Choose a mineral';
     if (s.uploads.sellPhotos.length < 3) e.photos = 'Add at least 3 photos (' + s.uploads.sellPhotos.length + ' added)';
     if (!(parseFloat(d.qty) > 0)) e.qty = 'Enter the quantity';
+    if (!d.unit) e.unit = 'Choose a unit';
     if (!d.grade.trim()) e.grade = 'Enter the quality or grade';
+    if (!d.form) e.form = 'Choose a form';
     if (d.details.trim().length < 10) e.details = 'Describe the mineral in a sentence or two';
     if (Object.keys(e).length) return this.err('draftErr', e);
     if (!this.gate('sellForm')) { this.setState({ hasDraft: true }); return; }

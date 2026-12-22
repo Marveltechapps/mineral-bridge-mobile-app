@@ -102,14 +102,19 @@ export function IconBtn({ icon, onPress, badge, label }: { icon: string; onPress
 
 /* ---------------------------------------------------------------- text blocks */
 
+function ReqStar() {
+  return <T s={12.5} w={800} c={D.DANGER}> *</T>;
+}
+
 /** `label(t, mt)`: field label (12.5 / 700, muted). */
-export function FLabel({ t, mt = 16 }: { t: string; mt?: number }) {
-  return <T s={12.5} w={700} c={D.MUT} style={{ marginTop: mt, marginBottom: 7 }}>{t}</T>;
+export function FLabel({ t, mt = 16, req }: { t: string; mt?: number; req?: boolean }) {
+  return <T s={12.5} w={700} c={D.MUT} style={{ marginTop: mt, marginBottom: 7 }}>{t}{req ? <ReqStar /> : null}</T>;
 }
 /** `section(t)`: 12.5 / 800 muted heading. */
-export function Section({ t, right }: { t: string; right?: React.ReactNode }) {
-  if (right) return <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 22, marginHorizontal: 2, marginBottom: 10 }}><T s={12.5} w={800} c={D.MUT}>{t}</T>{right}</View>;
-  return <T s={12.5} w={800} c={D.MUT} style={{ marginTop: 22, marginHorizontal: 2, marginBottom: 10 }}>{t}</T>;
+export function Section({ t, right, req }: { t: string; right?: React.ReactNode; req?: boolean }) {
+  const label = <>{t}{req ? <ReqStar /> : null}</>;
+  if (right) return <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 22, marginHorizontal: 2, marginBottom: 10 }}><T s={12.5} w={800} c={D.MUT}>{label}</T>{right}</View>;
+  return <T s={12.5} w={800} c={D.MUT} style={{ marginTop: 22, marginHorizontal: 2, marginBottom: 10 }}>{label}</T>;
 }
 /** `pageTitle(t, sub)`. */
 export function PageTitle({ t, sub, s = 23 }: { t: string; sub?: string; s?: number }) {
@@ -153,10 +158,10 @@ export function Input({ style, err, w = 700, keyboard, multiline, wrap, ...rest 
 }
 
 /** `field(obj, err, set, key, label, placeholder)`. */
-export function Field({ label, value, onChange, err, placeholder, keyboard, mt = 12, editable, autoCapitalize }: { label: string; value: string; onChange: (t: string) => void; err?: string; placeholder?: string; keyboard?: KeyboardTypeOptions; mt?: number; editable?: boolean; autoCapitalize?: TextInputProps['autoCapitalize'] }) {
+export function Field({ label, value, onChange, err, placeholder, keyboard, mt = 12, editable, autoCapitalize, req }: { label: string; value: string; onChange: (t: string) => void; err?: string; placeholder?: string; keyboard?: KeyboardTypeOptions; mt?: number; editable?: boolean; autoCapitalize?: TextInputProps['autoCapitalize']; req?: boolean }) {
   return (
     <View>
-      <FLabel t={label} mt={mt} />
+      <FLabel t={label} mt={mt} req={req} />
       <Input accessibilityLabel={label} value={value} onChangeText={onChange} placeholder={placeholder} keyboard={keyboard} err={!!err} editable={editable} autoCapitalize={autoCapitalize} />
       <FieldErr msg={err} />
     </View>
@@ -166,11 +171,11 @@ export function Field({ label, value, onChange, err, placeholder, keyboard, mt =
 /* ---------------------------------------------------------------- selection */
 
 /** `check(on, text, onClick)`: bordered checkbox row. */
-export function Check({ on, text, onPress, mt = 16 }: { on: boolean; text: React.ReactNode; onPress: () => void; mt?: number }) {
+export function Check({ on, text, onPress, mt = 16, req }: { on: boolean; text: React.ReactNode; onPress: () => void; mt?: number; req?: boolean }) {
   return (
     <Press role="checkbox" checked={on} onPress={onPress} style={[st.check, { marginTop: mt, borderColor: on ? D.G : D.BOR }]}>
       <View style={[st.box, on ? { backgroundColor: D.G, borderWidth: 0 } : null]}>{on ? <Ic name="check" s={14} c={D.white} w={3} /> : null}</View>
-      <T s={13} w={600} lh={1.45} style={{ flex: 1 }}>{text}</T>
+      <T s={13} w={600} lh={1.45} style={{ flex: 1 }}>{text}{req ? <T s={13} w={800} c={D.DANGER}> *</T> : null}</T>
     </Press>
   );
 }

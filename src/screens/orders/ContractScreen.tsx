@@ -42,8 +42,8 @@ export function ContractScreen() {
           <T s={12} w={600} c={D.MUT}>Mineral Bridge: <T s={12} w={800}>{mb}</T></T>
         </View>
       </View>
-      <Check on={s.sign.read} text="I have read and agree to this e-contract." onPress={() => store.setState(x => ({ sign: { ...x.sign, read: !x.sign.read }, signErr: '' }))} />
-      <FLabel t={'Type your full name to sign · ' + u.name} mt={16} />
+      <Check on={s.sign.read} req text="I have read and agree to this e-contract." onPress={() => store.setState(x => ({ sign: { ...x.sign, read: !x.sign.read }, signErr: '' }))} />
+      <FLabel t={'Type your full name to sign · ' + u.name} mt={16} req />
       <Input accessibilityLabel="Signature" value={s.sign.name} placeholder={u.name} autoCapitalize="words" style={{ fontStyle: 'italic' }}
         onChangeText={t => store.setState(x => ({ sign: { ...x.sign, name: t }, signErr: '' }))} />
       <Alert msg={s.signErr} />

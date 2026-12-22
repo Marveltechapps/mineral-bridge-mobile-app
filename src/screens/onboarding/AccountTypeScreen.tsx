@@ -16,7 +16,7 @@ export function AccountTypeScreen() {
   const setR = (p: Partial<AppState['reg']>) => store.setState(x => ({ reg: { ...x.reg, ...p }, regErr: '' }));
   const group = (title: string, list: [string, string, string][], val: string, key: 'buyerType' | 'sellerType') => (
     <>
-      <Section t={title} />
+      <Section t={title} req />
       <Rise dur={300} style={{ gap: 8 }}>{list.map(([id, n, sb]) => <RadioCard key={id} on={val === id} name={n} sub={sb} onPress={() => setR({ [key]: id })} />)}</Rise>
     </>
   );
@@ -28,7 +28,7 @@ export function AccountTypeScreen() {
           <T s={13.5} w={600} c={D.MUT} lh={1.5} style={{ marginTop: 8 }}>{SUB}</T>
         </>
       )}
-      <Section t="I want to" />
+      <Section t="I want to" req />
       <View style={{ gap: 8 }}>{ROLES.map(([id, n, sb]) => <RadioCard key={id} on={r.role === id} name={n} sub={sb} onPress={() => setR({ role: id })} />)}</View>
       {r.role === 'buyer' || r.role === 'both' ? group('Buyer type', BUYER_TYPES, r.buyerType, 'buyerType') : null}
       {r.role === 'seller' || r.role === 'both' ? group('Seller type', SELLER_TYPES, r.sellerType, 'sellerType') : null}
