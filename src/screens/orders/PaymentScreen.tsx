@@ -37,7 +37,7 @@ export function PaymentScreen() {
         <T s={30} w={800} c={D.white} style={{ marginTop: 6 }}>{amount}</T>
         <T s={12.5} w={600} c={D.navyMute} style={{ marginTop: 4 }}>{(est ? 'Indicative amount. The binding amount is on your quotation and invoice. ' : '') + 'Pay in full to release the order for dispatch'}</T>
       </NavyCard>
-      <Section t="Pay with" />
+      <Section t="Pay with" req />
       <View style={{ gap: 8 }}>{OPTS.map(([id, sub]) => <RadioCard key={id} on={pm === id} name={id} sub={sub} onPress={() => pick(id)} />)}</View>
       <Section t={head} />
       <KV rows={rows} />
